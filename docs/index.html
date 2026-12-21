@@ -296,7 +296,11 @@ function compute(st, nn, lg) {
     ids.forEach(p => new Set(st.picks[p][c].map(cn).filter(Boolean)).forEach(a => { k[a] = (k[a] || 0) + 1; }));
     kAll[c] = k;
     const actualRaw = st.actual[c], actual = actualRaw.map(cn), rev = {};
-    for (let r = 10; r >= 11 - n && r >= 1; r--) if (actual[r - 1]) rev[actual[r - 1]] = r;
+    /* Ex aequo : le second athlète du rang t est stocké en case 10 + t. Les deux athlètes occupent les places t et t+1 : un joueur qui en a mis un à l'une de ces deux places a tout bon (écart 0). */
+    const exOk = t => !(typeof nn === 'object' && nn.ex) || !!(nn.ex[c] && nn.ex[c][t]);
+    const tieAt = t => t >= 1 && t <= 10 && t >= 11 - n && !!actual[9 + t] && exOk(t);
+    const slots = []; for (let r = 10; r >= 11 - n && r >= 1; r--) { slots.push(r); if (tieAt(r)) slots.push(10 + r); }
+    slots.forEach(sl => { if (actual[sl - 1]) rev[actual[sl - 1]] = sl; });
     ids.forEach(p => {
       const raw = st.picks[p][c], picks = raw.map(cn), first = {};
       picks.forEach((a, i) => { if (a && !(a in first)) first[a] = i; });
@@ -306,19 +310,20 @@ function compute(st, nn, lg) {
         if (!a) row.status = 'empty';
         else if (first[a] !== i) row.status = 'dup';
         else if (a in rev) {
-          const r = rev[a], d = Math.abs(i - (r - 1)), b = pts(d), cc = cote(k[a], N);
-          Object.assign(row, { status: 'hit', rank: r, d, base: b, cote: cc, pts: b * cc, k: k[a] });
+          const sl = rev[a], r = sl > 10 ? sl - 10 : sl, tt = (sl > 10 || tieAt(sl)) ? r : 0, pp = i + 1;
+          const d = tt ? Math.min(Math.abs(pp - tt), Math.abs(pp - Math.min(tt + 1, 10))) : Math.abs(i - (r - 1)), b = pts(d), cc = cote(k[a], N);
+          Object.assign(row, { status: 'hit', rank: r, slot: sl, ex: sl > 10, d, base: b, cote: cc, pts: b * cc, k: k[a] });
           placement += b * cc; Wf += W(r); Q += PREC(d); nF += 1;
           if (r === 1 && i === 0) { champion += CHAMP * cc; row.champ = CHAMP * cc; }
         } else if (n === 10) row.status = 'out';
         rows.push(row);
       });
-      for (let r = 10; r >= 11 - n && r >= 1; r--) {
+      slots.forEach(r => {
         const a = actual[r - 1];
         if (a && !(a in first) && looserOn(N, k[a] || 0)) { misses.push({ name: actualRaw[r - 1], rank: r, k: k[a] || 0 }); }
-      }
+      });
       const hits = rows.filter(x => x.status === 'hit');
-      const stats = { revealed: n, found: hits.length, exact: hits.filter(x => x.d === 0).length, near: hits.filter(x => x.d === 1).length };
+      const stats = { revealed: slots.filter(sl => actual[sl - 1]).length, found: hits.length, exact: hits.filter(x => x.d === 0).length, near: hits.filter(x => x.d === 1).length };
       const free = []; picks.forEach((a, i) => { if (a && first[a] === i && !(a in rev)) free.push(i); });
       const fill = bestFill(free, 10 - n);   // meilleur cas réaliste avec les athlètes que le joueur peut encore trouver
       res[p].cl[c] = { placement, champion, looser, Wf, Q, nF, fill, stats, rows, misses };
@@ -328,7 +333,7 @@ function compute(st, nn, lg) {
     const m = res[p].cl.monde, f = res[p].cl.france, Wf = m.Wf + f.Wf, Q = m.Q + f.Q, nF = m.nF + f.nF;
     // couverture : part pondérée des athlètes trouvés ; précision : placement moyen des athlètes trouvés (100 % = tous au bon rang)
     const Wpot = Wf + m.fill.W + f.fill.W, Qpot = Q + m.fill.Q + f.fill.Q, npot = nF + m.fill.k + f.fill.k;   // meilleur cas réaliste
-    const cA = Wf / SMAX, pA = nF > 0 ? Q / nF : 0, cP = Wpot / SMAX, pP = npot > 0 ? Qpot / npot : 0;
+    const cA = Math.min(1, Wf / SMAX), pA = nF > 0 ? Q / nF : 0, cP = Math.min(1, Wpot / SMAX), pP = npot > 0 ? Qpot / npot : 0;
     const sA = SNIPER * cA * cA * pA, sP = Math.max(sA, SNIPER * cP * cP * pP);   // Pifomètre = 40 × couverture² × précision
     const st = { revealed: m.stats.revealed + f.stats.revealed, found: m.stats.found + f.stats.found, exact: m.stats.exact + f.stats.exact, near: m.stats.near + f.stats.near };
     res[p].sniper = { acq: sA, pot: sP - sA, lost: SNIPER - sP, couv: { now: 100 * cA, max: 100 * cP }, prec: { now: 100 * pA, max: 100 * pP }, stats: st };
@@ -355,7 +360,7 @@ function ranking(st, nn, lg, m = 'total') {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const f1 = x => x.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const f2 = x => x.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const rl = r => r === 1 ? '1er' : r + 'e';
+const rl = r => r === 1 ? '1er' : r > 10 ? (r === 11 ? '1er' : (r - 10) + 'e') + ' ex aequo' : r + 'e';
 const initials = name => name.split(/[\s\/]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 const cell = (x, signed) => x === 0 ? '<span class="zero">–</span>' : `<span class="${x < 0 ? 'neg' : ''}">${signed && x > 0 ? '+' : ''}${f1(x)}</span>`;
 const p2 = x => String(x).padStart(2, '0');
@@ -405,7 +410,8 @@ const dayState = k => ({ monde: Math.min(k, STATE.n.monde), france: Math.min(k, 
 function defaultSports() { const o = {}; ATHLETES.forEach(([n, s]) => { o[norm(n)] = s; }); return o; }
 const SLOTS = 15;   // 10 places du Top 10 + 5 de réserve
 const blank = () => ({ monde: Array(10).fill(''), france: Array(10).fill('') });
-function revealedCount(actual) { let k = 0; for (let r = 10; r >= 1; r--) { if (String(actual[r - 1] || '').trim()) k++; else break; } return k; }
+/* Une place est « révélée » si son athlète est publié, ou si elle est occupée par un ex aequo de la place au-dessus (tie du 6e : la 7e est couverte). Cases 11 à 20 = second athlète ex aequo des places 1 à 10. */
+function revealedCount(actual) { let k = 0; for (let r = 10; r >= 1; r--) { if (String(actual[r - 1] || '').trim() || (r >= 2 && String(actual[r + 8] || '').trim())) k++; else break; } return k; }
 
 /* Transforme ce que renvoie la base (ou la base simulée des tests) en état de l'application */
 function buildState(snap, meId, prevLg) {
@@ -419,7 +425,8 @@ function buildState(snap, meId, prevLg) {
     if (r.user_id === meId) slots[r.classement][r.pos - 1] = { n: r.name, t: r.note || '' };
   });
   const validated = {}; snap.status.forEach(s => { validated[s.user_id] = !!s.validated; });
-  const actual = blank(); snap.reveals.forEach(r => { actual[r.classement][r.rank - 1] = r.name; });
+  const actual = { monde: Array(20).fill(''), france: Array(20).fill('') };   // cases 11 à 20 = second athlète ex aequo des places 1 à 10
+  snap.reveals.forEach(r => { actual[r.classement][r.rank - 1] = r.name; });
   const aliases = {}, distinct = {}, notAlias = {};
   snap.rules.forEach(r => { if (r.kind === 'alias') aliases[r.k] = r.v; else if (r.kind === 'distinct') distinct[r.k] = true; else notAlias[r.k] = 1; });
   const sports = defaultSports(); snap.sports.forEach(s => { sports[s.key] = s.sport; });
@@ -505,7 +512,7 @@ function tableFor(c, label, p, d) {
   const x = d.res[p].cl[c];
   const rows = x.rows.map(r => {
     let real = '<span class="tag">à venir</span>', ct = '', sc = '', pt = '';
-    if (r.status === 'hit') { real = `${r.rank}e <span class="tag ${r.d === 0 ? 'ok' : ''}">${r.d === 0 ? 'exacte' : 'écart ' + r.d}</span>`; ct = '×' + f1(r.cote); sc = r.base; pt = f1(r.pts); }
+    if (r.status === 'hit') { real = `${r.rank === 1 ? '1er' : r.rank + 'e'}${r.ex ? ' ex aequo' : ''} <span class="tag ${r.d === 0 ? 'ok' : ''}">${r.d === 0 ? 'exacte' : 'écart ' + r.d}</span>`; ct = '×' + f1(r.cote); sc = r.base; pt = f1(r.pts); }
     else if (r.status === 'out') { real = '<span class="tag ko">hors top 10</span>'; pt = '0,0'; }
     else if (r.status === 'dup') real = '<span class="tag ko">doublon</span>';
     else if (r.status === 'empty') real = '<span class="tag">vide</span>';
@@ -537,21 +544,23 @@ function vResultats() {
   const me = STATE.me, L = leagueFor(me), d = compute(STATE, STATE.n, L), r = d.res[me], n = STATE.n;
   const card = ([c, label]) => {
     const x = r.cl[c], byRank = {}, miss = {};
-    x.rows.forEach(row => { if (row.status === 'hit') byRank[row.rank] = row; });
+    x.rows.forEach(row => { if (row.status === 'hit') byRank[row.slot || row.rank] = row; });
     x.misses.forEach(m => { miss[m.rank] = m; });
     let html = '';
-    for (let rk = 10; rk >= 1; rk--) {
-      const shown = rk >= 11 - nOf(n, c), name = STATE.actual[c][rk - 1], hit = byRank[rk], ms = miss[rk];
+    const A = STATE.actual[c], order = [];
+    for (let b = 10; b >= 1; b--) { if (b >= 2 && A[b + 8] && !A[b - 1]) continue; order.push(b); if (A[9 + b] && b >= 11 - nOf(n, c)) order.push(10 + b); }   // la place couverte par un ex aequo est omise
+    for (const rk of order) {
+      const base = rk > 10 ? rk - 10 : rk, shown = base >= 11 - nOf(n, c), name = A[rk - 1], hit = byRank[rk], ms = miss[rk];
       let right = '<span class="zero">—</span>', sub = '';
       if (shown) {
-        if (hit) { right = '<span>+' + f1(hit.pts + (hit.champ || 0)) + '</span>'; sub = `Placé ${rl(hit.i + 1)} dans ton Top 10 · score ${hit.base} × cote ${f1(hit.cote)}${hit.champ ? ' · Champion +' + f1(hit.champ) : ''}`; }
+        if (hit) { right = '<span>+' + f1(hit.pts + (hit.champ || 0)) + '</span>'; sub = `${rk > 10 ? 'Ex aequo · ' : ''}Placé ${rl(hit.i + 1)} dans ton Top 10 · score ${hit.base} × cote ${f1(hit.cote)}${hit.champ ? ' · Champion +' + f1(hit.champ) : ''}`; }
         else {
           const kk = d.k[c][cn(name)] || 0, ct = `cote ${f1(cote(kk, d.N))}`;
           if (ms) { right = ms.pays ? '<span class="neg">−' + f1(malus(d.N)) + '</span>' : '<span class="zero">déjà compté</span>'; sub = 'Absent de ton Top 10 (Looser) · ' + ct; }
           else { right = '<span class="zero">0</span>'; sub = 'Absent de ton Top 10 · ' + ct; }
         }
       }
-      html += `<div class="res ${shown ? '' : 'hid'}"><div class="r">${rk}</div><div><div class="n">${shown ? sp(name) + esc(name) : '? ? ?'}</div><div class="w">${shown ? sub : 'dévoilé le ' + dateOf(rk)}</div></div><div class="p num">${right}</div></div>`;
+      html += `<div class="res ${shown ? '' : 'hid'}"><div class="r">${rk > 10 ? base + '=' : rk}</div><div><div class="n">${shown ? sp(name) + esc(name) : '? ? ?'}</div><div class="w">${shown ? sub : 'dévoilé le ' + dateOf(base)}</div></div><div class="p num">${right}</div></div>`;
     }
     return `<section class="card"><h3>${label} · ${f1(x.placement + x.champion + x.looser)} pts</h3>${html}</section>`;
   };
@@ -676,7 +685,7 @@ function vRegles() {
   ${P('<b>Champion</b> : tu as vu juste sur le vainqueur ? Si ton n°1 est aussi celui d\'Eurosport, tu décroches un bonus de <b>4 × la cote</b> de cet athlète. Il peut être décroché dans les deux classements, si tu trouves les deux champions.')}
   <div><b>Looser</b> : tu as raté un athlète que presque toute ta ligue avait choisi ? Rater ce que tout le monde avait vu, ça se paie. Le malus s'applique <b>une seule fois</b>, même si tu as raté plusieurs évidences, Monde et France confondus :<ul class="plain"><li>2 joueurs : <b>0</b></li><li>3 joueurs : <b>−2</b></li><li>4 joueurs : <b>−3</b></li><li>5 joueurs et plus : <b>−5</b></li></ul></div>
   ${P('Jusqu\'à 4 joueurs, tous les autres doivent avoir mis l\'athlète. À partir de 5, il suffit qu\'au moins 80 % de la ligue l\'ait fait.')}
-  </section><p class="note">Tu peux modifier tes pronos jusqu'au ${closesLabel()}. Eurosport dévoile un athlète par jour et par classement, du 10e (vers le ${dateOf(10)}) au 1er (le ${dateOf(1)}).</p>${legalNote()}`;
+  </section><p class="note">Tu peux modifier tes pronos jusqu'au ${closesLabel()}. Eurosport dévoile un athlète par jour et par classement, du 10e (vers le ${dateOf(10)}) au 1er (le ${dateOf(1)}). Si Eurosport classe deux athlètes ex aequo, ils comptent tous les deux, et un joueur qui en a mis un à l'une des deux places concernées (par exemple 6e ou 7e pour un ex aequo au 6e rang) est considéré comme exact.</p>${legalNote()}`;
 }
 
 
@@ -695,9 +704,9 @@ function similar(p, a) {
 function conflicts() {
   const out = [], seen = new Set();
   for (const [c, label] of CLS) {
-    const nc = nOf(STATE.n, c), revealed = new Set(); for (let r = 10; r >= 11 - nc && r >= 1; r--) if (STATE.actual[c][r - 1]) revealed.add(cn(STATE.actual[c][r - 1]));
-    for (let r = 10; r >= 11 - nc && r >= 1; r--) {
-      const A = STATE.actual[c][r - 1]; if (!A) continue; const a = cn(A), byName = {};
+    const nc = nOf(STATE.n, c), revealed = new Set(); for (let r = 20; r >= 1; r--) if (STATE.actual[c][r - 1] && (r > 10 ? r - 10 : r) >= 11 - nc) revealed.add(cn(STATE.actual[c][r - 1]));
+    for (let r = 20; r >= 1; r--) {
+      const A = STATE.actual[c][r - 1]; if (!A || (r > 10 ? r - 10 : r) < 11 - nc) continue; const a = cn(A), byName = {};
       STATE.users.forEach(u => (STATE.picks[u.id] ? STATE.picks[u.id][c] : []).forEach(P => { const pn = norm(P); if (!pn) return; (byName[pn] = byName[pn] || { raw: P, users: new Set() }).users.add(u.name); }));
       Object.entries(byName).forEach(([pn, o]) => {
         const key = c + '|' + pn + '|' + a;
@@ -1042,9 +1051,9 @@ function vGm() {
     <div><label class="lab" for="cs-${i}">Orthographe retenue</label><input class="field" id="cs-${i}" list="athletes" value="${esc(toks(x.pick).length > toks(x.actual).length ? x.pick : x.actual)}" autocomplete="off"><p class="note" style="margin:4px 0 0">Elle remplace les deux écritures partout : pronos et athlète publié.</p></div>
     <div class="rowflex"><button class="btn small" data-act="same" data-key="${esc(x.key)}" data-ci="${i}">Oui, c'est le même</button><button class="btn ghost small" data-act="diff" data-key="${esc(x.key)}">Non, deux athlètes</button></div></section>`).join('') : '<section class="card"><p class="note" style="margin:0">Aucun conflit avec les noms publiés pour l\'instant.</p></section>';
   const opts = cur => Object.entries(SPORTS).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${v[0]} ${v[1]}</option>`).join('');
-  const col = ([c, label]) => `<section class="card"><h3>${label}</h3>` + STATE.actual[c].map((v, i) => {
-    const r = i + 1, shown = String(v).trim() !== '', key = c + ':' + i, draft = ui.draft[key] !== undefined ? ui.draft[key] : v;
-    return `<div class="slot gm"><span class="num">${r}</span><span class="sp" id="gsp-${c}-${i}"></span><input data-draft="${key}" list="athletes" value="${esc(draft)}" autocomplete="off" maxlength="80" aria-label="${label} vraie place ${r}" placeholder="À publier"><select data-sport="${c}:${i}" aria-label="Sport de l'athlète ${label} ${r}"${shown ? '' : ' disabled'}>${opts(sportOf(v))}</select></div><div class="note" style="margin:-3px 0 0 calc(2.2ch + 8px)">${rl(r)} · dévoilé le ${dateOf(r)}${shown ? ' · <b>publié</b>' : ''}</div>${pubBlock(c, i, draft)}`;
+  const col = ([c, label]) => `<section class="card"><h3>${label}</h3>` + [...Array(10).keys()].flatMap(i0 => STATE.actual[c][i0] ? [i0, i0 + 10] : [i0]).map(i => {   // sous chaque athlète publié : une case « ex aequo »
+    const v = STATE.actual[c][i], r = i + 1, shown = String(v).trim() !== '', key = c + ':' + i, draft = ui.draft[key] !== undefined ? ui.draft[key] : v;
+    return `<div class="slot gm"><span class="num">${r > 10 ? (r - 10) + '=' : r}</span><span class="sp" id="gsp-${c}-${i}"></span><input data-draft="${key}" list="athletes" value="${esc(draft)}" autocomplete="off" maxlength="80" aria-label="${label} vraie place ${r}" placeholder="${r > 10 ? 'Second athlète ex aequo' : 'À publier'}"><select data-sport="${c}:${i}" aria-label="Sport de l'athlète ${label} ${r}"${shown ? '' : ' disabled'}>${opts(sportOf(v))}</select></div><div class="note" style="margin:-3px 0 0 calc(2.2ch + 8px)">${rl(r)} · dévoilé le ${dateOf(r > 10 ? r - 10 : r)}${shown ? ' · <b>publié</b>' : ''}</div>${pubBlock(c, i, draft)}`;
   }).join('') + '</section>';
   const people = STATE.users.slice().sort((a, b) => (isAdmin(b.id) - isAdmin(a.id)) || a.name.localeCompare(b.name, 'fr')).map(u => `<div class="who2"><div class="rowflex" style="justify-content:space-between"><span><b>${esc(u.name)}</b> ${roleBadge(u)}${u.id === STATE.me ? ' <span class="note">(toi)</span>' : ''}</span>
       ${u.id === STATE.me ? '' : `<span class="rowflex"><button class="link" data-act="role" data-uid="${esc(u.id)}" data-role="${u.role === 'admin' ? 'member' : 'gamemaster'}">${u.role === 'admin' ? 'Retirer le rôle' : 'Nommer gamemaster'}</button><button class="link" data-act="resetopen" data-uid="${esc(u.id)}">Nouveau code</button></span>`}</div>
