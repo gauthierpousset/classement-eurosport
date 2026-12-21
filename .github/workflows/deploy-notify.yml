@@ -15,4 +15,4 @@ jobs:
         run: |
           mkdir -p supabase/functions/notify
           cp notify-index.ts supabase/functions/notify/index.ts
-          supabase functions deploy notify --project-ref nkitemxfvmpvyzahtxox --no-verify-jwt --use-api
+          supabase functions deploy notify --project-ref nkitemxfvmpvyzahtxox --no-verify-jwt --use-api --yes
