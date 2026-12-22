@@ -391,7 +391,7 @@ let API = null, STATE = null;
 const clock = { offset: 0 };
 const serverNow = () => Date.now() + clock.offset;
 const ui = { draft: {}, pub: null, save: '', saveErr: false, dirty: false, metric: 'total', view: 'classement', auth: null, msg: '', msgErr: false,
-  joinOpen: false, createOpen: false, codeOpen: false, pseudoOpen: false, pushState: 'off', joinMsg: '', createMsg: '', profile: null, step: null, stepN: -1, manage: null, resetFor: null, confirmDelete: false, confirmLeague: null };
+  joinOpen: false, createOpen: false, codeOpen: false, pseudoOpen: false, pushState: 'off', joinMsg: '', createMsg: '', profile: null, step: null, stepN: -1, manage: null, resetFor: null, confirmDelete: false, confirmLeague: null, exOpen: {} };
 const locked = () => !!STATE && serverNow() >= STATE.closesAt;
 const user = id => STATE.users.find(u => u.id === id);
 const uname = id => (user(id) || { name: '?' }).name;
@@ -1051,9 +1051,9 @@ function vGm() {
     <div><label class="lab" for="cs-${i}">Orthographe retenue</label><input class="field" id="cs-${i}" list="athletes" value="${esc(toks(x.pick).length > toks(x.actual).length ? x.pick : x.actual)}" autocomplete="off"><p class="note" style="margin:4px 0 0">Elle remplace les deux écritures partout : pronos et athlète publié.</p></div>
     <div class="rowflex"><button class="btn small" data-act="same" data-key="${esc(x.key)}" data-ci="${i}">Oui, c'est le même</button><button class="btn ghost small" data-act="diff" data-key="${esc(x.key)}">Non, deux athlètes</button></div></section>`).join('') : '<section class="card"><p class="note" style="margin:0">Aucun conflit avec les noms publiés pour l\'instant.</p></section>';
   const opts = cur => Object.entries(SPORTS).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${v[0]} ${v[1]}</option>`).join('');
-  const col = ([c, label]) => `<section class="card"><h3>${label}</h3>` + [...Array(10).keys()].flatMap(i0 => STATE.actual[c][i0] ? [i0, i0 + 10] : [i0]).map(i => {   // sous chaque athlète publié : une case « ex aequo »
+  const col = ([c, label]) => `<section class="card"><h3>${label}</h3>` + [...Array(10).keys()].flatMap(i0 => STATE.actual[c][i0] && (STATE.actual[c][i0 + 10] || ui.exOpen[c + ':' + i0]) ? [i0, i0 + 10] : [i0]).map(i => {   // case « ex aequo » : seulement si déjà publiée ou ouverte par le bouton
     const v = STATE.actual[c][i], r = i + 1, shown = String(v).trim() !== '', key = c + ':' + i, draft = ui.draft[key] !== undefined ? ui.draft[key] : v;
-    return `<div class="slot gm"><span class="num">${r > 10 ? (r - 10) + '=' : r}</span><span class="sp" id="gsp-${c}-${i}"></span><input data-draft="${key}" list="athletes" value="${esc(draft)}" autocomplete="off" maxlength="80" aria-label="${label} vraie place ${r}" placeholder="${r > 10 ? 'Second athlète ex aequo' : 'À publier'}"><select data-sport="${c}:${i}" aria-label="Sport de l'athlète ${label} ${r}"${shown ? '' : ' disabled'}>${opts(sportOf(v))}</select></div><div class="note" style="margin:-3px 0 0 calc(2.2ch + 8px)">${rl(r)} · dévoilé le ${dateOf(r > 10 ? r - 10 : r)}${shown ? ' · <b>publié</b>' : ''}</div>${pubBlock(c, i, draft)}`;
+    return `<div class="slot gm"><span class="num">${r > 10 ? (r - 10) + '=' : r}</span><span class="sp" id="gsp-${c}-${i}"></span><input data-draft="${key}" list="athletes" value="${esc(draft)}" autocomplete="off" maxlength="80" aria-label="${label} vraie place ${r}" placeholder="${r > 10 ? 'Second athlète ex aequo' : 'À publier'}"><select data-sport="${c}:${i}" aria-label="Sport de l'athlète ${label} ${r}"${shown ? '' : ' disabled'}>${opts(sportOf(v))}</select></div><div class="note" style="margin:-3px 0 0 calc(2.2ch + 8px)">${rl(r)} · dévoilé le ${dateOf(r > 10 ? r - 10 : r)}${shown ? ' · <b>publié</b>' : ''}</div>${pubBlock(c, i, draft)}` + (i < 10 && shown && !STATE.actual[c][i + 10] && !ui.exOpen[key] ? `<div style="margin:2px 0 8px calc(2.2ch + 8px)"><button class="link" data-act="exopen" data-key="${key}">+ Ajouter un ex aequo</button></div>` : '');
   }).join('') + '</section>';
   const people = STATE.users.slice().sort((a, b) => (isAdmin(b.id) - isAdmin(a.id)) || a.name.localeCompare(b.name, 'fr')).map(u => `<div class="who2"><div class="rowflex" style="justify-content:space-between"><span><b>${esc(u.name)}</b> ${roleBadge(u)}${u.id === STATE.me ? ' <span class="note">(toi)</span>' : ''}</span>
       ${u.id === STATE.me ? '' : `<span class="rowflex"><button class="link" data-act="role" data-uid="${esc(u.id)}" data-role="${u.role === 'admin' ? 'member' : 'gamemaster'}">${u.role === 'admin' ? 'Retirer le rôle' : 'Nommer gamemaster'}</button><button class="link" data-act="resetopen" data-uid="${esc(u.id)}">Nouveau code</button></span>`}</div>
@@ -1208,6 +1208,7 @@ document.addEventListener('click', async e => {
     await pubPublish(key, spell);
   }
   else if (D.act === 'role') { await act(() => API.setRole(D.uid, D.role), D.role === 'gamemaster' ? 'Gamemaster nommé' : 'Rôle retiré'); }
+  else if (D.act === 'exopen') { ui.exOpen[D.key] = true; render(); }
   else if (D.act === 'resetopen') { ui.resetFor = ui.resetFor === D.uid ? null : D.uid; render(); }
   else if (D.act === 'reset') { const c = val('reset-code'); if (c.length < 6) { toast('6 caractères minimum'); return; } ui.resetFor = null; await act(() => API.resetPassword(D.uid, c), 'Nouveau code enregistré'); }
 });
