@@ -194,6 +194,12 @@ nav.bottom button{position:relative}
 .steps button{font:inherit;color:var(--text);background:var(--bg2);border:1px solid var(--line);border-radius:8px;min-height:40px;cursor:pointer;padding:0}
 .steps .stepbtns button{flex:1;min-width:0;font-size:.8rem;font-variant-numeric:tabular-nums}
 .steps .arr{width:40px;flex:none;font-size:.9rem}
+.steps .stepbtns button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;padding:3px 0}
+.steps .st{font-size:1.15rem;color:var(--line)}.steps .st.full{color:var(--gold)}
+.steps .st.half{background:linear-gradient(90deg,var(--gold) 50%,var(--line) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.steps .stepbtns small{font-size:.62rem;color:var(--muted)}
+.steps .stepbtns button[aria-pressed="true"]{background:var(--bg2);color:var(--text);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.steps .stepbtns button[aria-pressed="true"] small{color:var(--text);font-weight:700}
 .steps button[aria-pressed="true"]{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
 .steps button:disabled{opacity:.35;cursor:default}
 .steps button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -597,6 +603,23 @@ function sniperCard(j, own = true) {
 const PAL = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'];   /* palette catégorielle validée sur fond sombre */
 const colorOf = id => PAL[Math.max(0, STATE.users.findIndex(u => u.id === id)) % PAL.length];
 let CH = null;
+/* Découpe les athlètes dévoilés en « unités » : une place seule = 1 étape ; un ex aequo = 2 étapes (une par athlète).
+   Un ex aequo à la place t occupe les places t et t+1 (le second athlète est stocké en case 10+t) ; à la 10e place il ne couvre rien (étape en plus). */
+function buildUnits() {
+  const units = [];
+  [['france', 'France'], ['monde', 'Monde']].forEach(([c, cl]) => {
+    const A = STATE.actual[c], n = STATE.n[c], nm = i => String(A[i] || '').trim();
+    for (let b = 10; b >= 11 - n && b >= 1; b--) {
+      if (b >= 2 && nm(b + 8)) {   // place b couverte par l'ex aequo de la place b-1
+        const q = b - 1, evs = [{ slot: 10 + q, tp: b, sp: q }];
+        if (q >= 11 - n && nm(q - 1)) evs.push({ slot: q, tp: q, sp: q });
+        units.push({ c, cl, kind: 'tie', nPrev: 10 - b, nAfter: 11 - q, evs }); b = q;
+      } else if (b === 10 && nm(9) && nm(19)) units.push({ c, cl, kind: 'ex10', nPrev: 0, nAfter: 1, evs: [{ slot: 10, tp: 10, sp: 10 }, { slot: 20, tp: 10, sp: 10 }] });
+      else if (nm(b - 1)) units.push({ c, cl, kind: 'single', nPrev: 10 - b, nAfter: 11 - b, evs: [{ slot: b, tp: b, sp: b }] });
+    }
+  });
+  return units.map((u, i) => ({ u, i })).sort((x, y) => y.u.evs[0].tp - x.u.evs[0].tp || (x.u.c === 'france' ? -1 : 1) - (y.u.c === 'france' ? -1 : 1) || x.i - y.i).map(o => o.u);
+}
 const grpKey = () => 'ce_groupes_' + STATE.me;
 function loadGroups() { try { const g = JSON.parse(localStorage.getItem(grpKey()) || '[]'); return Array.isArray(g) ? g.filter(x => x && x.n && Array.isArray(x.ids)) : []; } catch (e) { return []; } }
 function saveGroups(g) { try { localStorage.setItem(grpKey(), JSON.stringify(g)); } catch (e) { /* stockage indisponible */ } }
@@ -604,8 +627,30 @@ const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 function niceCeil(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
 const fmtTick = v => Number.isInteger(v) ? String(v) : f1(v);
 function chartCard(L, m) {
-  const n = nDays(), label = MET.find(x => x[0] === m)[1];
-  if (n === 0) return `<section class="card"><h3>Progression · ${label}</h3><p class="note">Le graphique démarre à la première révélation, vers le 22 décembre.</p></section>`;
+  const label = MET.find(x => x[0] === m)[1];
+  /* Une étape par athlète : 10e France, 10e Monde, 9e France… Un ex aequo = 2 étapes (une par athlète, ordre sans importance). */
+  const U = buildUnits(), ev = [];
+  U.forEach(u => u.evs.forEach((e, j) => { e.c = u.c; e.cl = u.cl; e.u = u; e.j = j; e.tie = u.kind !== 'single'; e.name = String(STATE.actual[u.c][e.slot - 1] || '').trim(); ev.push(e); }));
+  const n = ev.length, TOT = 20 + (String(STATE.actual.france[19] || '').trim() ? 1 : 0) + (String(STATE.actual.monde[19] || '').trim() ? 1 : 0);
+  const sOf = k => {   // état après k étapes : places complètes par classement, et unité d'ex aequo éventuellement à moitié dévoilée
+    const nn = { monde: 0, france: 0 }, P = { monde: 0, france: 0 }; let part = null;
+    for (let i = 0; i < k; i++) { const e = ev[i], u = e.u; if (e.j === u.evs.length - 1) { nn[u.c] = u.nAfter; P[u.c] = u.nAfter; part = null; } else { nn[u.c] = u.nPrev; P[u.c] = u.kind === 'tie' ? u.nAfter - 1 : u.nPrev; part = { u, j: e.j + 1 }; } }
+    return { nn, P, part };
+  };
+  const Ps = []; for (let k = 0; k <= n; k++) Ps.push(sOf(k).P);
+  const starK = i => { for (let k = 1; k <= n; k++) if (Ps[k].france >= i && Ps[k].monde >= i) return k; return 0; };
+  const st = k => sOf(k).nn;
+  const valsAt = k => {
+    const S = sOf(k), r0 = compute(STATE, S.nn, L).res;
+    if (!S.part) return series.map(s => mval(r0[s.id], m));
+    const u = S.part.u, nf = Object.assign({}, S.nn); nf[u.c] = u.nAfter; const r1 = compute(STATE, nf, L).res;   // l'état avec les deux athlètes, partagé au prorata des points de chacun
+    return series.map(s => {
+      const a = mval(r0[s.id], m), b = mval(r1[s.id], m), rows = r1[s.id].cl[u.c].rows;
+      const pt = e => { const h = rows.find(x => x.status === 'hit' && x.slot === e.slot); return h ? h.pts + (h.champ || 0) : 0; };
+      const tot = u.evs.reduce((z, e) => z + pt(e), 0), got = u.evs.slice(0, S.part.j).reduce((z, e) => z + pt(e), 0);
+      return a + (b - a) * (tot > 0 ? got / tot : S.part.j / u.evs.length);
+    });
+  };
   const series = L.members.map(id => ({ id, name: uname(id), color: colorOf(id), v: [] }));
   Object.keys(ui.hl).forEach(id => { if (!L.members.includes(id)) delete ui.hl[id]; });
   const hasHl = series.some(s => ui.hl[s.id]), isSel = s => !hasHl || !!ui.hl[s.id];
@@ -615,22 +660,22 @@ function chartCard(L, m) {
   const gbar = ui.grpNew
     ? `<div class="gbar"><input id="grpname" maxlength="20" placeholder="Nom du groupe (ex. La famille)" aria-label="Nom du groupe"><button data-act="grpsave">Enregistrer</button><button data-act="grpcancel">Annuler</button></div>`
     : `<div class="gbar"><select data-hlsel aria-label="Joueurs à mettre en avant"><option value="all"${cv === 'all' ? ' selected' : ''}>Tous les joueurs</option><option value="me"${cv === 'me' ? ' selected' : ''}>Moi</option><option value="top3"${cv === 'top3' ? ' selected' : ''}>Top 3</option>${G.map((g, i) => `<option value="g${i}"${cv === 'g' + i ? ' selected' : ''}>${esc(g.n)}</option>`).join('')}${cv === 'custom' ? `<option value="custom" selected>Ma sélection (${selIds.length})</option>` : ''}</select>${cv === 'custom' ? '<button data-act="grpnew">＋ Groupe</button>' : ''}${/^g\d+$/.test(cv) ? '<button data-act="grpdel" aria-label="Supprimer ce groupe">Supprimer</button>' : ''}</div>`;
-  for (let k = 0; k <= n; k++) { const r = compute(STATE, dayState(k), L).res; series.forEach(s => s.v.push(mval(r[s.id], m))); }
+  for (let k = 0; k <= n; k++) { const vv = valsAt(k); series.forEach((s, i) => s.v.push(vv[i])); }
   const vis = series.filter(isSel), all = series.flatMap(s => s.v), hi = Math.max(...all, 0), lo = Math.min(...all, 0);
   const rawStep = (hi - lo || 1) / 4, pw = Math.pow(10, Math.floor(Math.log10(rawStep))), fr = rawStep / pw;
   const tStep = (fr <= 1 ? 1 : fr <= 2 ? 2 : fr <= 2.5 ? 2.5 : fr <= 5 ? 5 : 10) * pw;   // échelle ajustée à tous les joueurs et toutes les étapes (indépendante de la sélection) : le meilleur occupe toute la hauteur
   const yMax = Math.ceil(hi / tStep - 1e-9) * tStep, yMin = Math.floor(lo / tStep + 1e-9) * tStep;
   const nLab = vis.length, big = series.length > 18;   // dimensions du graphique fixes quelle que soit la sélection
   const Wd = 360, Ht = series.length > 12 ? 300 : 232, ml = 34, mr = big ? 118 : 68, mt = 12, mb = 40;
-  const X = k => ml + (Wd - ml - mr) * k / 10, Y = v => mt + (Ht - mt - mb) * (1 - (v - yMin) / (yMax - yMin));
-  CH = { series, n, X, Wd, ml, mr, hasHl };
+  const X = k => ml + (Wd - ml - mr) * k / TOT, Y = v => mt + (Ht - mt - mb) * (1 - (v - yMin) / (yMax - yMin));
+  CH = { series, n, X, Wd, ml, mr, hasHl, ev, Ps, TOT };
   let g = '';
   for (let v = yMin, y; v <= yMax + 1e-9; v += tStep) { y = Y(v); g += `<line x1="${ml}" x2="${Wd - mr}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><text class="ax" x="${ml - 6}" y="${y + 3.5}" text-anchor="end">${fmtTick(Math.round(v * 100) / 100)}</text>`; }
-  for (let k = 0; k <= 10; k++) g += `<text class="ax" x="${X(k)}" y="${Ht - mb + 15}" text-anchor="middle" ${k > n ? 'opacity=".45"' : ''}>${k}</text>`;
-  g += `<text class="ax" x="${(ml + Wd - mr) / 2}" y="${Ht - 6}" text-anchor="middle">Athlètes dévoilés dans chaque classement</text>`;
+  for (let i = 1; i <= 10; i++) { const kk = starK(i); g += `<text class="ax" x="${X(kk || Math.min(TOT, 2 * i))}" y="${Ht - mb + 15}" text-anchor="middle" ${kk ? '' : 'opacity=".45"'}>${11 - i}</text>`; }
+  g += `<text class="ax" x="${(ml + Wd - mr) / 2}" y="${Ht - 6}" text-anchor="middle">Place dévoilée (du 10e au 1er) · France puis Monde</text>`;
   const drawOrder = series.slice().sort((a, b) => isSel(a) - isSel(b));
   const lines = drawOrder.map(s => `<path d="${s.v.map((v, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${s.color}" stroke-width="${hasHl && isSel(s) ? 3 : 2}" stroke-linejoin="round" stroke-linecap="round"${isSel(s) ? '' : ' opacity=".12"'}/>`).join('');
-  const dots = drawOrder.filter(isSel).map(s => s.v.map((v, k) => `<circle cx="${X(k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${k === n ? 5 : 4}" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`).join('')).join('');
+  const dots = drawOrder.filter(isSel).map(s => s.v.map((v, k) => `<circle cx="${X(k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${k === n ? 4.5 : 2.6}" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`).join('')).join('');
   let labels = '';
   {
     const cap = Math.floor((Ht - mt - mb) / 10), two = nLab > cap, GAP = 10, top = mt + 4, bot = Ht - mb + 2;
@@ -648,13 +693,13 @@ function chartCard(L, m) {
   }
   const aria = `Progression du score « ${label} » par athlète révélé. ` + series.map(s => `${s.name} : ${f1(s.v[n])} points après ${n} athlètes`).join(' ; ');
   
-  return `<section class="card"><h3>Progression · ${label}</h3><p class="sub" style="margin:2px 0 8px">Points après chaque athlète dévoilé, du 10e au 1er. Clique sur un numéro ou une flèche pour changer d'étape.</p>
+  return `<section class="card"><h3>Progression · ${label}</h3><p class="sub" style="margin:2px 0 8px">Points après chaque athlète dévoilé (France puis Monde, du 10e au 1er). La colonne « Étape » montre ce que chaque athlète a rapporté. Touche le graphique, une étoile ou une flèche pour changer d'étape.</p>
     ${gbar}
     <div class="chartwrap"><svg id="chart" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${esc(aria)}" tabindex="0">${g}${lines}${dots}${labels}<line id="xh" y1="${mt}" y2="${Ht - mb}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="3 3" style="display:none"/></svg></div>
-    <div class="steps" role="group" aria-label="Choisir le nombre d'athlètes dévoilés"><button class="arr" data-step="-1" aria-label="Athlète précédent">◀</button><div class="stepbtns">${[...Array(11)].map((_, k) => `<button data-k="${k}" aria-pressed="false"${k > n ? ' disabled' : ''}>${k}</button>`).join('')}</div><button class="arr" data-step="1" aria-label="Athlète suivant">▶</button></div>
+    <div class="steps" role="group" aria-label="Choisir l'étape : un athlète dévoilé à la fois"><button class="arr" data-step="-1" aria-label="Athlète précédent">◀</button><div class="stepbtns">${[...Array(10)].map((_, i) => { const kk = starK(i + 1); return `<button data-k="${kk}" aria-label="${11 - (i + 1)}e place : ${kk ? 'étape ' + kk : 'pas encore dévoilée'}" aria-pressed="false"${kk ? '' : ' disabled'}><span class="st">★</span><small>${10 - i}</small></button>`; }).join('')}</div><button class="arr" data-step="1" aria-label="Athlète suivant">▶</button></div>
+    <div id="tip" class="tip" aria-live="polite"></div>
     <p class="note" style="margin:8px 0 0">Pour créer un groupe : touche les joueurs à suivre dans le tableau, puis « ＋ Groupe » (au-dessus du graphique) et donne-lui un nom. Il sera ensuite dans le menu.</p>
-    <table class="pt"><thead><tr><th>Touche un joueur pour le suivre</th><th id="pth">Pts</th><th>Étape</th></tr></thead><tbody id="ptb"></tbody></table>
-    <div id="tip" class="sr" aria-live="polite" style="position:absolute;left:-9999px"></div></section>`;
+    <table class="pt"><thead><tr><th>Touche un joueur pour le suivre</th><th id="pth">Pts</th><th>Étape</th></tr></thead><tbody id="ptb"></tbody></table></section>`;
 }
 function bindChart() {
   const svg = document.getElementById('chart'); if (!svg || !CH) return;
@@ -665,12 +710,14 @@ function bindChart() {
   const show = k => {
     k = Math.max(0, Math.min(CH.n, k)); cur = k; ui.step = k; ui.stepN = CH.n;
     xh.setAttribute('x1', CH.X(k)); xh.setAttribute('x2', CH.X(k)); xh.style.display = '';
-    document.querySelectorAll('.steps [data-k]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
+    const so = CH.Ps[k];
+    document.querySelectorAll('.steps [data-k]').forEach((b, i) => { const full = so.france >= i + 1 && so.monde >= i + 1, half = !full && (so.france >= i + 1 || so.monde >= i + 1), e = b.querySelector('.st'); e.className = 'st' + (full ? ' full' : half ? ' half' : ''); b.setAttribute('aria-pressed', String(k > 0 && i + 1 === Math.max(so.france, so.monde))); });
     document.querySelectorAll('.steps [data-step]').forEach(b => { b.disabled = (+b.dataset.step < 0 && k <= 0) || (+b.dataset.step > 0 && k >= CH.n); });
     tip.textContent = '';
-    tip.appendChild(mk('div', 'h', k === 0 ? 'Avant la première révélation' : `Après ${k} athlète${k > 1 ? 's' : ''} dévoilé${k > 1 ? 's' : ''} (${rl(11 - k)}, ${dateOf(11 - k)})`));
+    const e = k ? CH.ev[k - 1] : null;
+    tip.appendChild(mk('div', 'h', e ? `Étape ${k}/${CH.n} · ${rl(e.sp)}${e.tie ? ' ex aequo' : ''} ${e.cl}${e.name ? ' : ' + e.name : ''} (${dateOf(e.tp)})` : 'Avant la première révélation'));
     const tb = document.getElementById('ptb'); tb.textContent = '';
-    document.getElementById('pth').textContent = k === 0 ? 'Départ' : 'Après ' + k;
+    document.getElementById('pth').textContent = 'Pts';
     CH.series.map(s => ({ s, v: s.v[k], d: k ? s.v[k] - s.v[k - 1] : 0 })).sort((a, b) => b.v - a.v).forEach(o => {
       const on = ui.hl[o.s.id], tr = mk('tr', CH.hasHl ? (on ? 'on' : 'dim') : ''), td = mk('td'), bt = mk('button', 'pl'), key = mk('i');
       key.style.borderColor = o.s.color; bt.type = 'button'; bt.dataset.act = 'hl'; bt.dataset.id = o.s.id; bt.setAttribute('aria-pressed', String(!!on));
@@ -678,7 +725,7 @@ function bindChart() {
       tr.appendChild(mk('td', 'v', f1(o.v))); tr.appendChild(mk('td', 'd', k && o.d ? (o.d > 0 ? '+' : '−') + f1(Math.abs(o.d)) : '·')); tb.appendChild(tr);
     });
   };
-  const at = e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CH.Wd; show(Math.round((x - CH.ml) / ((CH.Wd - CH.ml - CH.mr) / 10))); };
+  const at = e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CH.Wd; show(Math.round((x - CH.ml) / ((CH.Wd - CH.ml - CH.mr) / CH.TOT))); };
   svg.addEventListener('pointerdown', at); svg.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') at(e); });
   svg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { show(cur - 1); e.preventDefault(); } else if (e.key === 'ArrowRight') { show(cur + 1); e.preventDefault(); } });
   document.querySelectorAll('.steps [data-k]').forEach(b => b.addEventListener('click', () => show(+b.dataset.k)));
