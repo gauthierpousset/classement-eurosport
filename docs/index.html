@@ -1104,7 +1104,7 @@ async function pushTest() {
 
 /* --- profil --- */
 function teamSel(l, uid) {
-  return `<select class="field" style="width:auto;min-width:8em" data-mteam="${esc(uid)}" data-lg="${esc(l.id)}" aria-label="Équipe de ${esc(uname(uid))}"><option value="">Sans équipe</option>${(l.teamNames || []).map(t => `<option value="${esc(t)}"${(l.teams || {})[uid] === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  return `<select class="field" style="width:auto;min-width:8em" data-mteam="${esc(uid)}" data-mlg="${esc(l.id)}" aria-label="Équipe de ${esc(uname(uid))}"><option value="">Sans équipe</option>${(l.teamNames || []).map(t => `<option value="${esc(t)}"${(l.teams || {})[uid] === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 }
 function teamManage(l) {
   const T = l.teamNames || [];
@@ -1230,7 +1230,7 @@ document.addEventListener('input', e => {   // à la saisie du code d'une ligue 
 });
 document.addEventListener('change', e => {
   const mt = e.target.closest && e.target.closest('select[data-mteam]');
-  if (mt) { act(() => API.setMemberTeam(mt.dataset.lg, mt.dataset.mteam, mt.value), 'Équipe enregistrée'); return; }
+  if (mt) { act(() => API.setMemberTeam(mt.dataset.mlg, mt.dataset.mteam, mt.value), 'Équipe enregistrée'); return; }
   const sel = e.target.closest && e.target.closest('select[data-hlsel]'); if (!sel) return;
   const v = sel.value, Lg = leagueFor(STATE.me); ui.hl = {};
   if (v === 'me') ui.hl[STATE.me] = true;
