@@ -209,6 +209,11 @@ nav.bottom button{position:relative}
 .tip .k{width:14px;height:0;border-top:3px solid;border-radius:2px;flex:none}
 .tip b{font-variant-numeric:tabular-nums;min-width:3.4em;text-align:right}
 .tip .n{color:var(--muted)}
+.tcard{display:grid;grid-template-columns:2rem 1fr auto;gap:2px 10px;align-items:center;padding:12px 14px}
+.tcard .rk{font-weight:700;font-size:1.1rem;color:var(--muted)}.tcard.lead .rk{color:var(--gold)}
+.tcard .tn{font-weight:700;display:flex;align-items:center;gap:8px}.tcard .tn i{display:inline-block;width:14px;height:0;border-top:3px solid;border-radius:2px}
+.tcard .tot{text-align:right;font-variant-numeric:tabular-nums}.tcard .tot b{font-size:1.25rem}.tcard .tot small{display:block;color:var(--muted);font-size:.72rem}
+.tcard .mem{grid-column:2/4;font-size:.8rem;color:var(--muted);line-height:1.5}.tcard .mem .name{font-size:inherit;color:var(--text)}
 .gbar{display:flex;gap:6px;align-items:center;margin:2px 0 8px;flex-wrap:wrap}
 .gbar select,.gbar input{font:inherit;font-size:.86rem;color:var(--text);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:36px;min-width:0}
 .gbar select{flex:1 1 140px}.gbar input{flex:1 1 120px}
@@ -407,7 +412,7 @@ const CFG = window.APP_CONFIG || {};
 let API = null, STATE = null;
 const clock = { offset: 0 };
 const serverNow = () => Date.now() + clock.offset;
-const ui = { draft: {}, pub: null, save: '', saveErr: false, dirty: false, metric: 'total', view: 'classement', auth: null, msg: '', msgErr: false,
+const ui = { board: 'ind', joinTeams: [], draft: {}, pub: null, save: '', saveErr: false, dirty: false, metric: 'total', view: 'classement', auth: null, msg: '', msgErr: false,
   joinOpen: false, createOpen: false, codeOpen: false, pseudoOpen: false, pushState: 'off', joinMsg: '', createMsg: '', profile: null, step: null, stepN: -1, manage: null, resetFor: null, confirmDelete: false, confirmLeague: null, exOpen: {}, hl: {} };
 const locked = () => !!STATE && serverNow() >= STATE.closesAt;
 const user = id => STATE.users.find(u => u.id === id);
@@ -447,8 +452,9 @@ function buildState(snap, meId, prevLg) {
   const aliases = {}, distinct = {}, notAlias = {};
   snap.rules.forEach(r => { if (r.kind === 'alias') aliases[r.k] = r.v; else if (r.kind === 'distinct') distinct[r.k] = true; else notAlias[r.k] = 1; });
   const sports = defaultSports(); snap.sports.forEach(s => { sports[s.key] = s.sport; });
-  const leagues = snap.leagues.map(l => ({ id: l.id, name: l.name, code: l.code, owner: l.owner_id,
-    members: snap.members.filter(m => m.league_id === l.id).map(m => m.user_id).filter(id => byId[id]) }));
+  const leagues = snap.leagues.map(l => { const mm = snap.members.filter(m => m.league_id === l.id && byId[m.user_id]); return { id: l.id, name: l.name, code: l.code, owner: l.owner_id,
+    members: mm.map(m => m.user_id), teams: Object.fromEntries(mm.filter(m => m.team).map(m => [m.user_id, m.team])),
+    teamNames: [...new Set([...(snap.league_teams || []).filter(t => t.league_id === l.id).map(t => t.name), ...mm.filter(m => m.team).map(m => m.team)])].sort((a, b) => a.localeCompare(b, 'fr')) }; });
   const mine = leagues.filter(l => l.members.includes(meId));
   return {
     me: meId, season: snap.season.id, seasonLabel: snap.season.label, closesAt: Date.parse(snap.season.closes_at), firstReveal: snap.season.first_reveal || '2026-12-22',
@@ -471,7 +477,7 @@ const ERR = {
   forbidden: 'Action non autorisée.', unknown_code: 'Code de ligue inconnu.', already_member: 'Tu es déjà dans cette ligue.',
   not_closed: 'Disponible après la clôture des pronos.', last_gamemaster: 'Il doit rester au moins un gamemaster.', weak_password: 'Le code doit faire 6 caractères au minimum.',
   bad_credentials: 'Pseudo ou code incorrect.', pseudo_taken: 'Ce pseudo est déjà pris.', bad_pseudo: 'Pseudo invalide (2 à 24 caractères).',
-  busy: 'Beaucoup d\'inscriptions en ce moment : réessaie dans une heure.', bad_name: 'Nom trop court.', name_taken: 'Ce nom de ligue est déjà pris.', bad_subscription: 'Abonnement invalide.', owner_cannot_be_removed: 'Le créateur ne peut pas être retiré.', unknown_user: 'Joueur introuvable.', not_authenticated: 'Reconnecte-toi.'
+  busy: 'Beaucoup d\'inscriptions en ce moment : réessaie dans une heure.', bad_name: 'Nom trop court.', name_taken: 'Ce nom de ligue est déjà pris.', bad_subscription: 'Abonnement invalide.', owner_cannot_be_removed: 'Le créateur ne peut pas être retiré.', unknown_user: 'Joueur introuvable.', not_authenticated: 'Reconnecte-toi.', team_required: 'Cette ligue a des équipes : indique celle que tu rejoins.'
 };
 function errMsg(e) {
   const m = String((e && e.message) || e || '');
@@ -603,6 +609,16 @@ function sniperCard(j, own = true) {
 const PAL = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'];   /* palette catégorielle validée sur fond sombre */
 const colorOf = id => PAL[Math.max(0, STATE.users.findIndex(u => u.id === id)) % PAL.length];
 let CH = null;
+/* --- équipes d'une ligue : championnat par équipe (moyenne des points de ses joueurs) --- */
+const teamsOf = L => { const m = {}; L.members.forEach(id => { const t = (L.teams || {})[id]; if (t) (m[t] = m[t] || []).push(id); }); return Object.keys(m).sort((a, b) => a.localeCompare(b, 'fr')).map(name => ({ name, ids: m[name] })); };
+const hasTeams = L => teamsOf(L).length >= 2;
+function teamCards(L, m) {
+  const T = teamsOf(L), cur = compute(STATE, STATE.n, L).res;
+  const rows = T.map((t, i) => { const mem = t.ids.map(id => ({ id, v: mval(cur[id], m) })).sort((a, b) => b.v - a.v), sum = mem.reduce((z, x) => z + x.v, 0); return { name: t.name, color: PAL[i % PAL.length], mem, avg: sum / mem.length }; }).sort((a, b) => b.avg - a.avg);
+  const solo = L.members.filter(id => !(L.teams || {})[id]).length;
+  return rows.map((t, i) => `<section class="card tcard${i === 0 && t.avg > 0 ? ' lead' : ''}"><div class="rk">${i + 1}</div><div class="tn"><i style="border-color:${t.color}"></i>${esc(t.name)}</div><div class="tot num"><b>${f1(t.avg)}</b><small>pts par joueur · ${t.mem.length} joueur${t.mem.length > 1 ? 's' : ''}</small></div>
+    <div class="mem">${t.mem.map(x => `<button class="name" data-user="${esc(x.id)}">${esc(uname(x.id))}</button> ${f1(x.v)}`).join(' · ')}</div></section>`).join('') + (solo ? `<p class="note">${solo} joueur${solo > 1 ? 's' : ''} sans équipe, non compté${solo > 1 ? 's' : ''} ici.</p>` : '');
+}
 /* Découpe les athlètes dévoilés en « unités » : une place seule = 1 étape ; un ex aequo = 2 étapes (une par athlète).
    Un ex aequo à la place t occupe les places t et t+1 (le second athlète est stocké en case 10+t) ; à la 10e place il ne couvre rien (étape en plus). */
 function buildUnits() {
@@ -626,7 +642,7 @@ function saveGroups(g) { try { localStorage.setItem(grpKey(), JSON.stringify(g))
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 function niceCeil(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
 const fmtTick = v => Number.isInteger(v) ? String(v) : f1(v);
-function chartCard(L, m) {
+function chartCard(L, m, teamMode) {
   const label = MET.find(x => x[0] === m)[1];
   /* Une étape par athlète : 10e France, 10e Monde, 9e France… Un ex aequo = 2 étapes (une par athlète, ordre sans importance). */
   const U = buildUnits(), ev = [];
@@ -642,25 +658,28 @@ function chartCard(L, m) {
   const st = k => sOf(k).nn;
   const valsAt = k => {
     const S = sOf(k), r0 = compute(STATE, S.nn, L).res;
-    if (!S.part) return series.map(s => mval(r0[s.id], m));
+    if (!S.part) return ps.map(id => mval(r0[id], m));
     const u = S.part.u, nf = Object.assign({}, S.nn); nf[u.c] = u.nAfter; const r1 = compute(STATE, nf, L).res;   // l'état avec les deux athlètes, partagé au prorata des points de chacun
-    return series.map(s => {
-      const a = mval(r0[s.id], m), b = mval(r1[s.id], m), rows = r1[s.id].cl[u.c].rows;
+    return ps.map(pid => {
+      const a = mval(r0[pid], m), b = mval(r1[pid], m), rows = r1[pid].cl[u.c].rows;
       const pt = e => { const h = rows.find(x => x.status === 'hit' && x.slot === e.slot); return h ? h.pts + (h.champ || 0) : 0; };
       const tot = u.evs.reduce((z, e) => z + pt(e), 0), got = u.evs.slice(0, S.part.j).reduce((z, e) => z + pt(e), 0);
       return a + (b - a) * (tot > 0 ? got / tot : S.part.j / u.evs.length);
     });
   };
-  const series = L.members.map(id => ({ id, name: uname(id), color: colorOf(id), v: [] }));
-  Object.keys(ui.hl).forEach(id => { if (!L.members.includes(id)) delete ui.hl[id]; });
+  const ps = L.members, TL = teamsOf(L);
+  const series = teamMode ? TL.map((t, i) => ({ id: t.name, name: t.name, color: PAL[i % PAL.length], v: [], ids: t.ids })) : ps.map(id => ({ id, name: uname(id), color: colorOf(id), v: [] }));
+  Object.keys(ui.hl).forEach(id => { if (!series.some(s => s.id === id)) delete ui.hl[id]; });
   const hasHl = series.some(s => ui.hl[s.id]), isSel = s => !hasHl || !!ui.hl[s.id];
-  const selIds = series.filter(s => ui.hl[s.id]).map(s => s.id), top3 = ranking(STATE, STATE.n, L, m).order.slice(0, 3), G = loadGroups();
+  const selIds = series.filter(s => ui.hl[s.id]).map(s => s.id), ord = teamMode ? [] : ranking(STATE, STATE.n, L, m).order, top3 = ord.slice(0, 3), flop3 = ord.slice(-3), G = teamMode ? [] : loadGroups();
+  const preset = [['all', 'Tous les joueurs'], ['me', 'Moi'], ['top3', 'Top 3'], ['flop3', 'Flop 3']].concat(TL.map(t => ['t:' + t.name, 'Équipe ' + t.name]));
+  const tsets = { me: [STATE.me], top3, flop3 }; TL.forEach(t => { tsets['t:' + t.name] = t.ids; });
   const gi = G.findIndex(g => sameSet(g.ids.filter(id => L.members.includes(id)), selIds));
-  const cv = !hasHl ? 'all' : sameSet(selIds, [STATE.me]) ? 'me' : sameSet(selIds, top3) ? 'top3' : gi >= 0 ? 'g' + gi : 'custom';
-  const gbar = ui.grpNew
+  const cv = !hasHl ? 'all' : (Object.keys(tsets).find(k => sameSet(selIds, tsets[k])) || (gi >= 0 ? 'g' + gi : 'custom'));
+  const gbar = teamMode ? '' : ui.grpNew
     ? `<div class="gbar"><input id="grpname" maxlength="20" placeholder="Nom du groupe (ex. La famille)" aria-label="Nom du groupe"><button data-act="grpsave">Enregistrer</button><button data-act="grpcancel">Annuler</button></div>`
-    : `<div class="gbar"><select data-hlsel aria-label="Joueurs à mettre en avant"><option value="all"${cv === 'all' ? ' selected' : ''}>Tous les joueurs</option><option value="me"${cv === 'me' ? ' selected' : ''}>Moi</option><option value="top3"${cv === 'top3' ? ' selected' : ''}>Top 3</option>${G.map((g, i) => `<option value="g${i}"${cv === 'g' + i ? ' selected' : ''}>${esc(g.n)}</option>`).join('')}${cv === 'custom' ? `<option value="custom" selected>Ma sélection (${selIds.length})</option>` : ''}</select>${cv === 'custom' ? '<button data-act="grpnew">＋ Groupe</button>' : ''}${/^g\d+$/.test(cv) ? '<button data-act="grpdel" aria-label="Supprimer ce groupe">Supprimer</button>' : ''}</div>`;
-  for (let k = 0; k <= n; k++) { const vv = valsAt(k); series.forEach((s, i) => s.v.push(vv[i])); }
+    : `<div class="gbar"><select data-hlsel aria-label="Joueurs à mettre en avant">${preset.map(([v, l]) => `<option value="${esc(v)}"${cv === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}${G.map((g, i) => `<option value="g${i}"${cv === 'g' + i ? ' selected' : ''}>${esc(g.n)}</option>`).join('')}${cv === 'custom' ? `<option value="custom" selected>Ma sélection (${selIds.length})</option>` : ''}</select>${cv === 'custom' ? '<button data-act="grpnew">＋ Groupe</button>' : ''}${/^g\d+$/.test(cv) ? '<button data-act="grpdel" aria-label="Supprimer ce groupe">Supprimer</button>' : ''}</div>`;
+  for (let k = 0; k <= n; k++) { const vv = valsAt(k); series.forEach((s, i) => s.v.push(teamMode ? s.ids.reduce((z, id) => z + vv[ps.indexOf(id)], 0) / s.ids.length : vv[i])); }
   const vis = series.filter(isSel), all = series.flatMap(s => s.v), hi = Math.max(...all, 0), lo = Math.min(...all, 0);
   const rawStep = (hi - lo || 1) / 4, pw = Math.pow(10, Math.floor(Math.log10(rawStep))), fr = rawStep / pw;
   const tStep = (fr <= 1 ? 1 : fr <= 2 ? 2 : fr <= 2.5 ? 2.5 : fr <= 5 ? 5 : 10) * pw;   // échelle ajustée à tous les joueurs et toutes les étapes (indépendante de la sélection) : le meilleur occupe toute la hauteur
@@ -693,13 +712,13 @@ function chartCard(L, m) {
   }
   const aria = `Progression du score « ${label} » par athlète révélé. ` + series.map(s => `${s.name} : ${f1(s.v[n])} points après ${n} athlètes`).join(' ; ');
   
-  return `<section class="card"><h3>Progression · ${label}</h3><p class="sub" style="margin:2px 0 8px">Points après chaque athlète dévoilé (France puis Monde, du 10e au 1er). La colonne « Étape » montre ce que chaque athlète a rapporté. Touche le graphique, une étoile ou une flèche pour changer d'étape.</p>
+  return `<section class="card"><h3>Progression · ${label}${teamMode ? ' · moyenne par joueur' : ''}</h3><p class="sub" style="margin:2px 0 8px">Points après chaque athlète dévoilé (France puis Monde, du 10e au 1er). La colonne « Étape » montre ce que chaque athlète a rapporté. Touche le graphique, une étoile ou une flèche pour changer d'étape.</p>
     ${gbar}
     <div class="chartwrap"><svg id="chart" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${esc(aria)}" tabindex="0">${g}${lines}${dots}${labels}<line id="xh" y1="${mt}" y2="${Ht - mb}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="3 3" style="display:none"/></svg></div>
     <div class="steps" role="group" aria-label="Choisir l'étape : un athlète dévoilé à la fois"><button class="arr" data-step="-1" aria-label="Athlète précédent">◀</button><div class="stepbtns">${[...Array(10)].map((_, i) => { const kk = starK(i + 1); return `<button data-k="${kk}" aria-label="${11 - (i + 1)}e place : ${kk ? 'étape ' + kk : 'pas encore dévoilée'}" aria-pressed="false"${kk ? '' : ' disabled'}><span class="st">★</span><small>${10 - i}</small></button>`; }).join('')}</div><button class="arr" data-step="1" aria-label="Athlète suivant">▶</button></div>
     <div id="tip" class="tip" aria-live="polite"></div>
-    <p class="note" style="margin:8px 0 0">Pour créer un groupe : touche les joueurs à suivre dans le tableau, puis « ＋ Groupe » (au-dessus du graphique) et donne-lui un nom. Il sera ensuite dans le menu.</p>
-    <table class="pt"><thead><tr><th>Touche un joueur pour le suivre</th><th id="pth">Pts</th><th>Étape</th></tr></thead><tbody id="ptb"></tbody></table></section>`;
+    ${teamMode ? '' : '<p class="note" style="margin:8px 0 0">Pour créer un groupe : touche les joueurs à suivre dans le tableau, puis « ＋ Groupe » (au-dessus du graphique) et donne-lui un nom. Il sera ensuite dans le menu.</p>'}
+    <table class="pt"><thead><tr><th>${teamMode ? 'Touche une équipe pour la suivre' : 'Touche un joueur pour le suivre'}</th><th id="pth">Pts</th><th>Étape</th></tr></thead><tbody id="ptb"></tbody></table></section>`;
 }
 function bindChart() {
   const svg = document.getElementById('chart'); if (!svg || !CH) return;
@@ -742,8 +761,12 @@ function vClassement() {
       <div class="tot num"><b>${f1(big)}</b><small>pts</small>${m !== 'total' ? `<span class="tt">Total ${f1(r.total)}</span>` : ''}</div><dl class="parts num">
       <div${sel('monde')}><dt>Monde</dt><dd>${cell(r.monde)}</dd></div><div${sel('france')}><dt>France</dt><dd>${cell(r.france)}</dd></div><div${sel('sniper')}><dt>Pifomètre</dt><dd>${cell(r.sniper.acq)}</dd></div><div><dt>Champion</dt><dd>${cell(r.champion, true)}</dd></div><div><dt>Looser</dt><dd>${cell(r.looser)}</dd></div></dl></li>`;
   }).join('');
+  const teamMode = ui.board === 'team' && hasTeams(L);
+  const boardSw = hasTeams(L) ? `<div class="pills" role="group" aria-label="Vue"><button class="pill" data-act="board" data-b="ind" aria-pressed="${!teamMode}">Individuel</button><button class="pill" data-act="board" data-b="team" aria-pressed="${teamMode}">Équipes</button></div>` : '';
   const filters = `<div class="pills" role="group" aria-label="Classer par">${MET.map(([k, l]) => `<button class="pill" data-metric="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>`;
-  return `<div><h2>Classement</h2><p class="sub">Ligue « ${esc(L.name)} » · ${L.members.length} joueur${L.members.length > 1 ? 's' : ''}. Clique sur un joueur pour voir son profil.</p></div>${leagueChips()}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}<ol class="board">${items}</ol>${chartCard(L, m)}
+  if (teamMode) return `<div><h2>Classement</h2><p class="sub">Ligue « ${esc(L.name)} » · championnat des équipes : moyenne des points des joueurs de chaque équipe.</p></div>${leagueChips()}${boardSw}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}${teamCards(L, m)}${chartCard(L, m, true)}
+  <p class="note">Moyenne par joueur : une équipe moins nombreuse n'est ni avantagée ni pénalisée par sa taille, mais chaque score pèse davantage.</p>`;
+  return `<div><h2>Classement</h2><p class="sub">Ligue « ${esc(L.name)} » · ${L.members.length} joueur${L.members.length > 1 ? 's' : ''}. Clique sur un joueur pour voir son profil.</p></div>${leagueChips()}${boardSw}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}<ol class="board">${items}</ol>${chartCard(L, m)}
   <p class="note">Les cotes et le malus du Looser varient selon la taille de la ligue.</p>`;
 }
 
@@ -905,8 +928,13 @@ function makeSupabaseApi(cfg) {
     serverInfo: () => rpc('server_info'),
     async snapshot() { const s = await rpc('snapshot', { p_token: token }); uid = s.me.id; return s; },
     savePicks: (season, data, validate) => rpc('save_picks', { p_token: token, p_season: season, p_data: data, p_validate: !!validate }),
-    createLeague: (season, name) => rpc('create_league', { p_token: token, p_season: season, p_name: name }),
-    joinLeague: code => rpc('join_league', { p_token: token, p_code: code }),
+    createLeague: (season, name, team, teams) => rpc('create_league', { p_token: token, p_season: season, p_name: name, p_team: team || null, p_teams: teams || [] }),
+    addTeam: (league, name) => rpc('add_team', { p_token: token, p_league: league, p_name: name }),
+    deleteTeam: (league, name) => rpc('delete_team', { p_token: token, p_league: league, p_name: name }),
+    joinLeague: (code, team) => rpc('join_league', { p_token: token, p_code: code, p_team: team || null }),
+    leagueTeams: code => rpc('league_teams', { p_token: token, p_code: code }),
+    setMemberTeam: (league, userId, team) => rpc('set_member_team', { p_token: token, p_league: league, p_user: userId, p_team: team || null }),
+    renameTeam: (league, oldName, newName) => rpc('rename_team', { p_token: token, p_league: league, p_old: oldName, p_new: newName }),
     leaveLeague: id => rpc('leave_league', { p_token: token, p_league: id }),
     renameLeague: (id, name) => rpc('rename_league', { p_token: token, p_league: id, p_name: name }),
     removeMember: (league, userId) => rpc('remove_member', { p_token: token, p_league: league, p_user: userId }),
@@ -1075,6 +1103,15 @@ async function pushTest() {
 }
 
 /* --- profil --- */
+function teamSel(l, uid) {
+  return `<select class="field" style="width:auto;min-width:8em" data-mteam="${esc(uid)}" data-lg="${esc(l.id)}" aria-label="Équipe de ${esc(uname(uid))}"><option value="">Sans équipe</option>${(l.teamNames || []).map(t => `<option value="${esc(t)}"${(l.teams || {})[uid] === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+}
+function teamManage(l) {
+  const T = l.teamNames || [];
+  return `<label class="lab">Équipes</label><p class="note" style="margin:0">Championnat par équipe : choisis l'équipe de chaque joueur dans la liste ci-dessus. Il faut au moins deux équipes avec des joueurs pour qu'il apparaisse dans Classement.</p>
+    ${T.map((t, i) => `<div class="rowflex"><input class="field" id="tr-${i}" value="${esc(t)}" maxlength="24" style="flex:1" aria-label="Nom de l'équipe ${esc(t)}"><button class="btn ghost small" data-act="teamren" data-id="${esc(l.id)}" data-old="${esc(t)}" data-i="${i}">Renommer</button><button class="link" data-act="teamdel" data-id="${esc(l.id)}" data-old="${esc(t)}">Supprimer</button></div>`).join('')}
+    <div class="rowflex"><input class="field" id="tadd-${esc(l.id)}" maxlength="24" placeholder="Nouvelle équipe" style="flex:1" autocomplete="off"><button class="btn small" data-act="teamadd" data-id="${esc(l.id)}">Ajouter</button></div>`;
+}
 function leagueRow(l, id, own) {
   const rankTxt = nDays() > 0 ? (() => { const o = ranking(STATE, STATE.n, l); return ` · ${o.order.indexOf(id) + 1}e · ${f1(o.cur.res[id].total)} pts`; })() : '';
   const canManage = own && (l.owner === STATE.me || isAdmin(STATE.me));
@@ -1082,7 +1119,8 @@ function leagueRow(l, id, own) {
     ${own ? `<div class="rowflex"><span class="code">${esc(l.code)}</span><button class="link" data-act="copy" data-code="${esc(l.code)}">Copier le code</button>${canManage ? `<button class="link" data-act="manage" data-id="${esc(l.id)}">Gérer</button>` : ''}<button class="link" data-act="leave" data-id="${esc(l.id)}">Quitter</button></div>` : ''}</div>`;
   if (own && canManage && ui.manage === l.id) {
     h += `<div class="stack" style="padding:4px 0 12px"><label class="lab" for="rename-name">Nom de la ligue</label><div class="rowflex"><input class="field" id="rename-name" maxlength="40" value="${esc(l.name)}" style="flex:1"><button class="btn small" data-act="rename" data-id="${esc(l.id)}">Renommer</button></div><p class="note" style="margin:0">Le nom doit être libre : deux ligues ne peuvent pas porter le même nom.</p>
-      <label class="lab">Membres</label>${l.members.map(m => `<div class="rowflex" style="justify-content:space-between"><span>${esc(uname(m))}${m === l.owner ? ' <span class="note">(créateur)</span>' : ''}</span>${m !== l.owner ? `<button class="link" data-act="rmmember" data-id="${esc(l.id)}" data-uid="${esc(m)}">Retirer</button>` : ''}</div>`).join('')}
+      <label class="lab">Membres</label>${l.members.map(m => `<div class="rowflex" style="justify-content:space-between"><span>${esc(uname(m))}${m === l.owner ? ' <span class="note">(créateur)</span>' : ''}</span>${teamSel(l, m)}${m !== l.owner ? `<button class="link" data-act="rmmember" data-id="${esc(l.id)}" data-uid="${esc(m)}">Retirer</button>` : ''}</div>`).join('')}
+      ${teamManage(l)}
       ${ui.confirmLeague === l.id ? `<p class="neg" style="margin:6px 0">Supprimer définitivement cette ligue ? Les pronos des joueurs sont conservés.</p><div class="rowflex"><button class="btn small" style="background:var(--red);border-color:var(--red)" data-act="dellg" data-id="${esc(l.id)}">Oui, supprimer</button><button class="btn ghost small" data-act="dellg-cancel">Annuler</button></div>` : `<div><button class="btn ghost small" data-act="dellg-ask" data-id="${esc(l.id)}">Supprimer la ligue</button></div>`}</div>`;
   }
   return h;
@@ -1097,8 +1135,8 @@ function vProfil() {
   h += `<section class="card"><h3>${own ? 'Mes ligues' : 'Ses ligues'}</h3>` + (mine.length ? mine.map(l => leagueRow(l, id, own)).join('') : '<p class="note">Aucune ligue pour l\'instant.</p>');
   if (own) {
     h += `<div class="rowflex" style="margin-top:12px"><button class="btn small" data-act="joinopen">Rejoindre avec un code</button><button class="btn ghost small" data-act="createopen">Créer une ligue</button></div>`;
-    if (ui.joinOpen) h += `<div class="stack" style="margin-top:12px"><label class="lab" for="join-code">Code de la ligue</label><input class="field" id="join-code" maxlength="8" autocomplete="off" placeholder="Ex. K7P3QX" style="text-transform:uppercase"><button class="btn block" data-act="join">Rejoindre</button><div class="msg ${ui.joinMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.joinMsg.replace(/^!/, ''))}</div></div>`;
-    if (ui.createOpen) h += `<div class="stack" style="margin-top:12px"><label class="lab" for="new-name">Nom de la ligue</label><input class="field" id="new-name" maxlength="40" autocomplete="off" placeholder="Ex. Les copains de Max"><button class="btn block" data-act="create">Créer la ligue</button><div class="msg ${ui.createMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.createMsg.replace(/^!/, ''))}</div></div>`;
+    if (ui.joinOpen) h += `<div class="stack" style="margin-top:12px"><label class="lab" for="join-code">Code de la ligue</label><input class="field" id="join-code" maxlength="8" autocomplete="off" placeholder="Ex. K7P3QX" style="text-transform:uppercase"><label class="lab" for="join-team">Ton équipe</label><input class="field" id="join-team" list="join-teams" maxlength="24" autocomplete="off" placeholder="Ex. Cocard (obligatoire si la ligue a des équipes)"><datalist id="join-teams">${ui.joinTeams.map(t => `<option value="${esc(t)}">`).join('')}</datalist><p class="note" style="margin:0">Choisis une équipe proposée, ou écris-en une nouvelle. Le créateur de la ligue pourra la modifier.</p><button class="btn block" data-act="join">Rejoindre</button><div class="msg ${ui.joinMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.joinMsg.replace(/^!/, ''))}</div></div>`;
+    if (ui.createOpen) h += `<div class="stack" style="margin-top:12px"><label class="lab" for="new-name">Nom de la ligue</label><input class="field" id="new-name" maxlength="40" autocomplete="off" placeholder="Ex. Les copains de Max"><label class="lab" for="new-teams">Équipes de la ligue (facultatif)</label><input class="field" id="new-teams" maxlength="120" autocomplete="off" placeholder="Ex. Cocard, Herbain, Pousset"><label class="lab" for="new-team">Ton équipe (facultatif)</label><input class="field" id="new-team" maxlength="24" autocomplete="off" placeholder="Ex. Cocard"><p class="note" style="margin:0">Pour un championnat par équipe, écris les équipes séparées par des virgules : chaque joueur qui rejoindra devra choisir la sienne. Tu pourras tout modifier plus tard dans « Gérer ».</p><button class="btn block" data-act="create">Créer la ligue</button><div class="msg ${ui.createMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.createMsg.replace(/^!/, ''))}</div></div>`;
   }
   h += '</section>';
   if (!own) {
@@ -1185,11 +1223,20 @@ function render() {
 
 /* ---------- Événements ---------- */
 function go(v) { if (v === 'gm' && !isAdmin(STATE.me)) v = 'profil'; ui.view = v; if (v !== 'profil') ui.profile = null; render(); window.scrollTo(0, 0); }
+document.addEventListener('input', e => {   // à la saisie du code d'une ligue : propose les équipes qu'elle contient déjà
+  const t = e.target; if (!t || t.id !== 'join-code') return;
+  const code = t.value.trim().toUpperCase(); if (code.length < 6 || !API) return;
+  API.leagueTeams(code).then(list => { ui.joinTeams = Array.isArray(list) ? list : []; const dl = document.getElementById('join-teams'); if (dl) dl.innerHTML = ui.joinTeams.map(x => `<option value="${esc(x)}">`).join(''); }).catch(() => {});
+});
 document.addEventListener('change', e => {
+  const mt = e.target.closest && e.target.closest('select[data-mteam]');
+  if (mt) { act(() => API.setMemberTeam(mt.dataset.lg, mt.dataset.mteam, mt.value), 'Équipe enregistrée'); return; }
   const sel = e.target.closest && e.target.closest('select[data-hlsel]'); if (!sel) return;
   const v = sel.value, Lg = leagueFor(STATE.me); ui.hl = {};
   if (v === 'me') ui.hl[STATE.me] = true;
   else if (v === 'top3') ranking(STATE, STATE.n, Lg, ui.metric).order.slice(0, 3).forEach(id => { ui.hl[id] = true; });
+  else if (v === 'flop3') ranking(STATE, STATE.n, Lg, ui.metric).order.slice(-3).forEach(id => { ui.hl[id] = true; });
+  else if (v.startsWith('t:')) teamsOf(Lg).filter(t => t.name === v.slice(2)).forEach(t => t.ids.forEach(id => { ui.hl[id] = true; }));
   else if (/^g\d+$/.test(v)) { const g = loadGroups()[+v.slice(1)]; if (g) g.ids.filter(id => Lg.members.includes(id)).forEach(id => { ui.hl[id] = true; }); }
   render();
 });
@@ -1202,6 +1249,10 @@ document.addEventListener('click', async e => {
   else if (D.lg) { STATE.lg = D.lg; render(); }
   else if (D.open) { STATE.lg = D.open; go('classement'); }
   else if (D.act === 'hl') { const y = window.scrollY; if (ui.hl[D.id]) delete ui.hl[D.id]; else ui.hl[D.id] = true; render(); window.scrollTo(0, y); }
+  else if (D.act === 'board') { ui.board = D.b; ui.hl = {}; render(); }
+  else if (D.act === 'teamadd') { const v = (document.getElementById('tadd-' + D.id).value || '').trim(); if (v.length >= 2) await act(() => API.addTeam(D.id, v), 'Équipe ajoutée'); }
+  else if (D.act === 'teamdel') { await act(() => API.deleteTeam(D.id, D.old), 'Équipe supprimée'); }
+  else if (D.act === 'teamren') { const v = (document.getElementById('tr-' + D.i).value || '').trim(); if (v && v !== D.old) await act(() => API.renameTeam(D.id, D.old, v), 'Équipe renommée'); }
   else if (D.act === 'grpnew') { ui.grpNew = true; render(); const i = document.getElementById('grpname'); if (i) i.focus(); }
   else if (D.act === 'grpcancel') { ui.grpNew = false; render(); }
   else if (D.act === 'grpsave') {
@@ -1249,11 +1300,11 @@ document.addEventListener('click', async e => {
   else if (D.act === 'createopen') { ui.createOpen = !ui.createOpen; ui.joinOpen = false; ui.createMsg = ''; render(); }
   else if (D.act === 'join') {
     const code = val('join-code').trim().toUpperCase(); if (!code) { ui.joinMsg = '!Saisis le code de la ligue.'; render(); return; }
-    try { const l = await API.joinLeague(code); ui.joinMsg = 'Bienvenue dans « ' + l.name + ' ».'; STATE.lg = l.id; await refresh(); } catch (err) { ui.joinMsg = '!' + errMsg(err); render(); }
+    try { const l = await API.joinLeague(code, val('join-team').trim()); ui.joinMsg = 'Bienvenue dans « ' + l.name + ' ».'; STATE.lg = l.id; await refresh(); } catch (err) { ui.joinMsg = '!' + errMsg(err); render(); }
   }
   else if (D.act === 'create') {
     const name = val('new-name').trim(); if (name.length < 2) { ui.createMsg = '!Donne un nom à ta ligue.'; render(); return; }
-    try { const l = await API.createLeague(STATE.season, name); ui.createMsg = 'Ligue créée. Code à partager : ' + l.code; STATE.lg = l.id; await refresh(); } catch (err) { ui.createMsg = '!' + errMsg(err); render(); }
+    try { const l = await API.createLeague(STATE.season, name, val('new-team').trim(), val('new-teams').split(',').map(x => x.trim()).filter(Boolean)); ui.createMsg = 'Ligue créée. Code à partager : ' + l.code; STATE.lg = l.id; await refresh(); } catch (err) { ui.createMsg = '!' + errMsg(err); render(); }
   }
   else if (D.act === 'copy') { try { navigator.clipboard.writeText(D.code).then(() => toast('Code copié : ' + D.code), () => toast('Code : ' + D.code)); } catch (_) { toast('Code : ' + D.code); } }
   else if (D.act === 'manage') { ui.manage = ui.manage === D.id ? null : D.id; ui.confirmLeague = null; render(); }
