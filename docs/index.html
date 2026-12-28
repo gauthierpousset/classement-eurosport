@@ -674,6 +674,9 @@ function chartCard(L, m, teamMode) {
   const selIds = series.filter(s => ui.hl[s.id]).map(s => s.id), ord = teamMode ? [] : ranking(STATE, STATE.n, L, m).order, top3 = ord.slice(0, 3), flop3 = ord.slice(-3), G = teamMode ? [] : loadGroups();
   const preset = [['all', 'Tous les joueurs'], ['me', 'Moi'], ['top3', 'Top 3'], ['flop3', 'Flop 3']].concat(TL.map(t => ['t:' + t.name, 'Équipe ' + t.name]));
   const tsets = { me: [STATE.me], top3, flop3 }; TL.forEach(t => { tsets['t:' + t.name] = t.ids; });
+  /* nettoyage : un groupe perso identique à « Moi » ou à une équipe de la ligue fait doublon avec les présélections ; on le retire de la mémoire de l'appareil */
+  const dupG = g => { const ids = g.ids.filter(id => L.members.includes(id)); return !ids.length || [STATE.me].concat([]).some(x => sameSet(ids, [x])) || TL.some(t => sameSet(ids, t.ids)); };
+  if (!teamMode && G.some(dupG)) { const keep = loadGroups().filter(g => !dupG(g)); saveGroups(keep); G.splice(0, G.length, ...keep); }
   const gi = G.findIndex(g => sameSet(g.ids.filter(id => L.members.includes(id)), selIds));
   const cv = !hasHl ? 'all' : (Object.keys(tsets).find(k => sameSet(selIds, tsets[k])) || (gi >= 0 ? 'g' + gi : 'custom'));
   const gbar = teamMode ? '' : ui.grpNew
