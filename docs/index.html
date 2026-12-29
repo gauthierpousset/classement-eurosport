@@ -42,6 +42,7 @@ p{margin:.4em 0}
 header.top{position:sticky;top:0;z-index:5;margin:0 -16px;padding:10px 16px 10px;background:linear-gradient(180deg,var(--bg2),var(--bg));border-bottom:1px solid var(--line)}
 .brand{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .brand h1{font-size:1.6rem;line-height:1}
+.brand small.sai{color:var(--gold);margin-top:2px}.brand small.sai.arch{color:var(--muted)}
 .brand small{display:block;font-family:var(--body);font-style:normal;font-size:.66rem;font-weight:600;letter-spacing:.14em;color:var(--muted);margin-top:3px}
 .stars{display:flex;gap:2px;font-size:.8rem;line-height:1;flex:none}
 .brand>div:first-child{min-width:0;flex:1}
@@ -169,6 +170,14 @@ ul.plain{margin:6px 0 0;padding-left:18px} ul.plain li{margin:3px 0}
 .res .r{font-family:var(--display);font-weight:700;font-style:italic;font-size:1.4rem;text-align:right;color:var(--gold)}
 .res.hid .r{color:var(--muted)}
 .res .n{font-weight:600} .res .w{font-size:.8rem;color:var(--muted)}
+.res.on{background:rgba(226,185,78,.10);box-shadow:inset 4px 0 0 var(--gold);padding-left:8px;margin-left:-8px;border-radius:6px}
+.alink{background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;text-decoration:underline dotted var(--muted);text-underline-offset:3px;cursor:pointer}
+.pb{display:grid;gap:4px}.plab{font-size:.66rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sug{max-height:250px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface2);margin-top:6px}.sug[hidden]{display:none}
+.sug-i{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 12px;color:var(--text);font-size:1rem}.sug-i:first-child{border-top:0}.sug-i:active{background:var(--surface)}
+.chips{display:flex;flex-wrap:wrap;gap:6px 8px}.chip{display:inline-flex;align-items:baseline;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 10px}.chip .name{font-size:.95rem;padding:2px 0}.chip b{font-size:.92rem}
+.ana-h{display:flex;align-items:center;gap:8px;font-size:1.15rem;font-weight:700;margin:12px 0 8px}
+.tag.arch{background:var(--surface2);color:var(--muted)}
 .res .p{font-family:var(--display);font-weight:700;font-size:1.35rem;text-align:right}
 .rule{display:flex;flex-direction:column;gap:6px}
 .rule .k{font-family:var(--display);font-style:italic;font-weight:700;font-size:1.25rem;text-transform:uppercase;border-bottom:3px solid var(--gold);align-self:flex-start;line-height:1.1}
@@ -358,7 +367,7 @@ function compute(st, nn, lg) {
     const cA = Math.min(1, Wf / SMAX), pA = nF > 0 ? Q / nF : 0, cP = Math.min(1, Wpot / SMAX), pP = npot > 0 ? Qpot / npot : 0;
     const sA = SNIPER * cA * cA * pA, sP = Math.max(sA, SNIPER * cP * cP * pP);   // Pifomètre = 40 × couverture² × précision
     const st = { revealed: m.stats.revealed + f.stats.revealed, found: m.stats.found + f.stats.found, exact: m.stats.exact + f.stats.exact, near: m.stats.near + f.stats.near };
-    res[p].sniper = { acq: sA, pot: sP - sA, lost: SNIPER - sP, couv: { now: 100 * cA, max: 100 * cP }, prec: { now: 100 * pA, max: 100 * pP }, stats: st };
+    res[p].sniper = { acq: sA, pot: sP - sA, lost: SNIPER - sP, couv: { now: 100 * cA, max: 100 * cP }, prec: { now: 100 * pA, max: 100 * pP }, gap: { now: nF > 0 ? 5 * (1 - pA) : null, max: npot > 0 ? 5 * (1 - pP) : null }, stats: st };
     res[p].monde = m.placement; res[p].france = f.placement;
     // looser : une seule fois, quel que soit le nombre d'athlètes manqués (imputé au premier athlète manqué)
     if (m.misses.length) { m.looser = -malus(N); m.misses[0].pays = true; } else if (f.misses.length) { f.looser = -malus(N); f.misses[0].pays = true; }
@@ -400,10 +409,11 @@ const ICON = {
 };
 const TABS = [['pronos', 'Pronos'], ['resultats', 'Résultats'], ['classement', 'Classement'], ['regles', 'Règles'], ['profil', 'Profil']];
 
+const lab = (t, h) => h ? `<div class="pb"><span class="plab">${t}</span>${h}</div>` : '';
 function leagueChips() {
   const mine = leaguesOf(STATE.me); if (mine.length < 2) return '';
   const cur = leagueFor(STATE.me).id;
-  return '<div class="pills">' + mine.map(l => `<button class="pill" data-lg="${esc(l.id)}" aria-pressed="${l.id === cur}">${esc(l.name)}</button>`).join('') + '</div>';
+  return lab('Ligue', '<div class="pills">' + mine.map(l => `<button class="pill" data-lg="${esc(l.id)}" aria-pressed="${l.id === cur}">${esc(l.name)}</button>`).join('') + '</div>');
 }
 
 
@@ -430,7 +440,7 @@ const nDays = () => Math.max(STATE.n.monde, STATE.n.france);
 const dayState = k => ({ monde: Math.min(k, STATE.n.monde), france: Math.min(k, STATE.n.france) });
 
 function defaultSports() { const o = {}; ATHLETES.forEach(([n, s]) => { o[norm(n)] = s; }); return o; }
-const SLOTS = 15;   // 10 places du Top 10 + 5 de réserve
+const SLOT_MIN = 10, SLOT_MAX = 60;   // 10 places du Top 10, puis des réservistes à la demande (jusqu'à 50 : garde-fou technique, côté base aussi)
 const blank = () => ({ monde: Array(10).fill(''), france: Array(10).fill('') });
 /* Une place est « révélée » si son athlète est publié, ou si elle est occupée par un ex aequo de la place au-dessus (tie du 6e : la 7e est couverte). Cases 11 à 20 = second athlète ex aequo des places 1 à 10. */
 function revealedCount(actual) { let k = 0; for (let r = 10; r >= 1; r--) { if (String(actual[r - 1] || '').trim() || (r >= 2 && String(actual[r + 8] || '').trim())) k++; else break; } return k; }
@@ -441,7 +451,8 @@ function buildState(snap, meId, prevLg) {
   const byId = {}; users.forEach(u => { byId[u.id] = u; });
   const picks = {}; users.forEach(u => { picks[u.id] = blank(); });
   /* slots : mes 15 tuiles par classement (10 du Top 10 + 5 de réserve), avec leur note perso. picks ne garde que le Top 10, seul compté. */
-  const slots = { monde: Array.from({ length: SLOTS }, () => ({ n: '', t: '' })), france: Array.from({ length: SLOTS }, () => ({ n: '', t: '' })) };
+  const lenOf = c => Math.min(SLOT_MAX, Math.max(SLOT_MIN, ...snap.picks.filter(r => r.user_id === meId && r.classement === c).map(r => r.pos)));
+  const slots = { monde: Array.from({ length: lenOf('monde') }, () => ({ n: '', t: '' })), france: Array.from({ length: lenOf('france') }, () => ({ n: '', t: '' })) };
   snap.picks.forEach(r => {
     if (r.pos <= 10 && picks[r.user_id]) picks[r.user_id][r.classement][r.pos - 1] = r.name;
     if (r.user_id === meId) slots[r.classement][r.pos - 1] = { n: r.name, t: r.note || '' };
@@ -457,15 +468,17 @@ function buildState(snap, meId, prevLg) {
     teamNames: [...new Set([...(snap.league_teams || []).filter(t => t.league_id === l.id).map(t => t.name), ...mm.filter(m => m.team).map(m => m.team)])].sort((a, b) => a.localeCompare(b, 'fr')) }; });
   const mine = leagues.filter(l => l.members.includes(meId));
   return {
+    seasons: (snap.seasons && snap.seasons.length ? snap.seasons : [{ id: snap.season.id, label: snap.season.label }]).map(x => ({ id: x.id, label: x.label })),
     me: meId, season: snap.season.id, seasonLabel: snap.season.label, closesAt: Date.parse(snap.season.closes_at), firstReveal: snap.season.first_reveal || '2026-12-22',
     users, picks, slots, validated, actual, aliases, distinct, notAlias, sports, leagues,
     n: { monde: revealedCount(actual.monde), france: revealedCount(actual.france) },
     lg: (prevLg && mine.some(l => l.id === prevLg)) ? prevLg : (mine[0] ? mine[0].id : null)
   };
 }
+const isCurrentSeason = () => STATE.season === Math.max(...STATE.seasons.map(x => x.id));
 
 async function refresh() {
-  const snap = await API.snapshot();
+  const snap = await API.snapshot(ui.seasonSel);
   clock.offset = Date.parse(snap.now) - Date.now();
   STATE = buildState(snap, API.userId(), STATE && STATE.lg);
   render();
@@ -477,7 +490,7 @@ const ERR = {
   forbidden: 'Action non autorisée.', unknown_code: 'Code de ligue inconnu.', already_member: 'Tu es déjà dans cette ligue.',
   not_closed: 'Disponible après la clôture des pronos.', last_gamemaster: 'Il doit rester au moins un gamemaster.', weak_password: 'Le code doit faire 6 caractères au minimum.',
   bad_credentials: 'Pseudo ou code incorrect.', pseudo_taken: 'Ce pseudo est déjà pris.', bad_pseudo: 'Pseudo invalide (2 à 24 caractères).',
-  busy: 'Beaucoup d\'inscriptions en ce moment : réessaie dans une heure.', bad_name: 'Nom trop court.', name_taken: 'Ce nom de ligue est déjà pris.', bad_subscription: 'Abonnement invalide.', owner_cannot_be_removed: 'Le créateur ne peut pas être retiré.', unknown_user: 'Joueur introuvable.', not_authenticated: 'Reconnecte-toi.', team_required: 'Cette ligue a des équipes : indique celle que tu rejoins.'
+  busy: 'Beaucoup d\'inscriptions en ce moment : réessaie dans une heure.', bad_name: 'Nom trop court.', name_taken: 'Ce nom de ligue est déjà pris.', bad_subscription: 'Abonnement invalide.', owner_cannot_be_removed: 'Le créateur ne peut pas être retiré.', unknown_user: 'Joueur introuvable.', not_authenticated: 'Reconnecte-toi.', season_exists: 'Cette saison existe déjà.', bad_year: 'Année invalide.', wrong_season: 'Cette ligue appartient à une autre saison : seule la saison en cours accepte de nouvelles ligues.', team_required: 'Cette ligue a des équipes : indique celle que tu rejoins.'
 };
 function errMsg(e) {
   const m = String((e && e.message) || e || '');
@@ -490,14 +503,15 @@ async function act(fn, okMsg) {
   try { const r = await fn(); if (okMsg) toast(okMsg); await refresh(); return true; }
   catch (e) { console.error(e); toast(errMsg(e)); if (/JWT|not_authenticated/i.test(String(e && e.message))) { await logout(); } return false; }
 }
-async function logout() { try { await API.signOut(); } catch (_) { /* ignore */ } STATE = null; ui.auth = null; ui.msg = ''; render(); window.scrollTo(0, 0); }
+async function logout() { try { await API.signOut(); } catch (_) { /* ignore */ } STATE = null; ui.seasonSel = null; ui.auth = null; ui.msg = ''; render(); window.scrollTo(0, 0); }
 
 /* Pseudo : 2 à 24 caractères, au moins deux lettres ou chiffres (aucun e-mail n'est demandé) */
 const pseudoOk = p => /^[\p{L}\p{N} ._'\-]{2,24}$/u.test(p) && (p.match(/[\p{L}\p{N}]/gu) || []).length >= 2;
 
 /* Dates liées à la saison */
-const closesLabel = () => { const d = new Date(STATE.closesAt), o = { timeZone: 'Europe/Paris' };
+const fmtClose = ms => { const d = new Date(ms), o = { timeZone: 'Europe/Paris' };
   return d.toLocaleDateString('fr-FR', { ...o, day: 'numeric', month: 'long', year: 'numeric' }) + ' à ' + d.toLocaleTimeString('fr-FR', { ...o, hour: '2-digit', minute: '2-digit' }).replace(':', ' h '); };
+const closesLabel = () => fmtClose(STATE.closesAt);
 const dateOf = r => { const d = new Date(STATE.firstReveal + 'T12:00:00'); d.setDate(d.getDate() + (10 - r)); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
 function cdParts() { let s = Math.max(0, Math.floor((STATE.closesAt - serverNow()) / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600); s %= 3600; return [d, h, Math.floor(s / 60), s % 60]; }
 
@@ -583,22 +597,58 @@ function vResultats() {
           else { right = '<span class="zero">0</span>'; sub = 'Absent de ton Top 10 · ' + ct; }
         }
       }
-      html += `<div class="res ${shown ? '' : 'hid'}"><div class="r">${rk > 10 ? base + '=' : rk}</div><div><div class="n">${shown ? sp(name) + esc(name) : '? ? ?'}</div><div class="w">${shown ? sub : 'dévoilé le ' + dateOf(base)}</div></div><div class="p num">${right}</div></div>`;
+      html += `<div class="res ${shown ? '' : 'hid'}"><div class="r">${rk > 10 ? base + '=' : rk}</div><div><div class="n">${shown ? sp(name) + `<button class="alink" data-ana="${esc(cn(name))}" data-anac="${c}">${esc(name)}</button>` : '? ? ?'}</div><div class="w">${shown ? sub : 'dévoilé le ' + dateOf(base)}</div></div><div class="p num">${right}</div></div>`;
     }
     return `<section class="card"><h3>${label} · ${f1(x.placement + x.champion + x.looser)} pts</h3>${html}</section>`;
   };
-  return `<div><h2>Résultats</h2><p class="sub">Athlètes dévoilés par Eurosport, du 10e au 1er, et points obtenus dans ta ligue.</p></div>${leagueChips()}` + CLS.map(card).join('') + sniperCard(r.sniper);
+  return `<div><h2>Résultats</h2><p class="sub">Athlètes dévoilés par Eurosport, du 10e au 1er, et points obtenus dans ta ligue.</p></div>${leagueChips()}` + CLS.map(card).join('') + anaCard(L, d) + sniperCard(r.sniper);
+}
+/* Analyse par athlète : cote dans la ligue, qui l'a placé où, et ce qu'il rapporte à chacun */
+function anaCard(L, d) {
+  const c = ui.anaC || 'monde', cl = CLS.find(x => x[0] === c)[1];
+  const toggle = lab('Top 10', '<div class="pills">' + CLS.map(([k, l]) => `<button class="pill" data-act="anac" data-c="${k}" aria-pressed="${k === c}">${l}</button>`).join('') + '</div>');
+  if (!locked()) return `<section class="card stack" id="ana"><h3>Analyse par athlète</h3><p class="note" style="margin:0">Disponible dès la clôture des pronos (${closesLabel()}) : tu pourras choisir n'importe quel athlète cité dans ta ligue et voir qui l'a placé où, sa cote et les points qu'il rapporte à chacun.</p></section>`;
+  const disp = {};
+  L.members.forEach(p => (STATE.picks[p][c] || []).forEach(raw => { const k = cn(raw); if (k && !disp[k]) disp[k] = raw; }));
+  STATE.actual[c].forEach(raw => { const k = cn(raw); if (k && disp[k]) disp[k] = raw; });
+  const keys = Object.keys(disp).sort((a, b) => disp[a].localeCompare(disp[b], 'fr'));
+  const key = ((ui.ana || {})[c] in disp) ? ui.ana[c] : '';
+  let h = `<section class="card stack" id="ana"><h3>Analyse par athlète</h3><p class="sub" style="margin:0">Choisis un athlète cité dans ta ligue : sa cote, qui l'a placé où, et ce qu'il rapporte à chacun.</p>${toggle}`;
+  if (!keys.length) return h + '<p class="note" style="margin:0">Aucun athlète dans cette ligue pour ce classement.</p></section>';
+  const emo = n => (SPORTS[sportOf(n)] || SPORTS.other)[0], labels = {}; keys.forEach(k => { labels[k] = emo(disp[k]) + ' ' + disp[k]; });
+  ui.anaMap = Object.assign({}, ui.anaMap, { [c]: { keys, disp, labels } });
+  h += lab('Athlète', `<div class="anabox"><div class="rowflex"><input class="field" style="flex:1" data-anain="${c}" autocomplete="off" autocapitalize="off" placeholder="Écris pour chercher un athlète…" value="${key ? esc(labels[key]) : ''}" aria-label="Athlète du classement ${cl}">${key ? `<button class="btn ghost small" data-act="anaclear" data-c="${c}" aria-label="Effacer le choix">✕</button>` : ''}</div><div id="ana-sug" class="sug" hidden></div></div>`);
+  if (!key) return h + '</section>';
+  const k = d.k[c][key] || 0, ct = cote(k, d.N), byPos = Array.from({ length: 10 }, () => []), out = []; let any = null;
+  L.members.slice().sort((a, b) => uname(a).localeCompare(uname(b), 'fr')).forEach(p => {
+    const idx = (STATE.picks[p][c] || []).findIndex(x => cn(x) === key), cc = d.res[p].cl[c];
+    const hit = idx >= 0 ? cc.rows.find(x => x.i === idx && x.status === 'hit') : null, miss = idx < 0 ? cc.misses.find(m => cn(m.name) === key) : null;
+    if (hit && !any) any = hit;
+    (idx >= 0 ? byPos[idx] : out).push({ id: p, hit, miss });
+  });
+  const chip = (e, tail) => `<span class="chip"><button class="name" data-user="${esc(e.id)}">${esc(uname(e.id))}</button>${tail || ''}</span>`;
+  const rows = byPos.map((list, i) => {
+    const on = !!any && any.rank === i + 1, hit = list.find(e => e.hit), sub = hit ? `${hit.hit.d === 0 ? 'Pile à la bonne place' : 'À ' + hit.hit.d + ' rang' + (hit.hit.d > 1 ? 's' : '') + ' d\'écart'} · ${hit.hit.base} × cote ${f1(hit.hit.cote)}${hit.hit.champ ? ' · Champion inclus' : ''}` : '';
+    return `<div class="res${on ? ' on' : ''}"><div class="r">${i + 1}</div><div><div class="n chips">${list.length ? list.map(e => chip(e, e.hit ? ` <b class="num pos">+${f1(e.hit.pts + (e.hit.champ || 0))}</b>` : '')).join('') : '<span class="zero">—</span>'}</div>${sub ? `<div class="w">${sub}</div>` : ''}</div><div class="p num">${on ? '◀' : ''}</div></div>`;
+  }).join('');
+  const outRow = `<div class="res"><div class="r">✕</div><div><div class="n chips">${out.length ? out.map(e => chip(e, any ? (e.miss ? (e.miss.pays ? ` <b class="num neg">−${f1(malus(d.N))}</b>` : ' <span class="zero">malus déjà compté</span>') : ' <span class="zero">0</span>') : '')).join('') : '<span class="zero">Personne</span>'}</div><div class="w">Pas dans leur Top 10${out.length && any && out.some(e => e.miss) ? ' · Looser' : ''}</div></div><div class="p"></div></div>`;
+  h += `<div class="ana-h">${sp(disp[key])}${esc(disp[key])}</div>
+  <div class="tiles"><div class="tile hl"><span>Cote</span><b class="num">×${f1(ct)}</b></div><div class="tile"><span>Choisi par</span><b class="num">${k}<small style="font-size:.9rem;font-weight:400"> / ${d.N}</small></b></div><div class="tile"><span>Eurosport</span><b class="num" style="font-size:1.5rem">${any ? rl(any.slot || any.rank) : 'à venir'}</b></div></div>
+  <div>${rows}${outRow}</div><p class="note" style="margin:0">Points = placement × cote${any ? '' : ' : ils s\'afficheront dès que l\'athlète sera dévoilé'}. La cote dépend uniquement des pronos de cette ligue.</p></section>`;
+  return h;
 }
 function sniperCard(j, own = true) {
   const pc = x => Math.min(100, x / SNIPER * 100).toFixed(1), s = j.stats, ton = own ? 'ton' : 'son';
   const pct = x => Math.round(x) + ' %';
   const row = (l, o) => `<tr><th>${l}</th><td>${pct(o.now)}</td><td>${pct(o.max)}</td></tr>`;
+  const gp = x => x == null ? '—' : f1(x) + (x >= 2 ? ' rangs' : ' rang');
+  const rowGap = (l, o) => `<tr><th>${l}</th><td>${gp(o.now)}</td><td>${gp(o.max)}</td></tr>`;
   const met = (v, l) => `<div class="tile"><b class="num">${v}<small> / ${s.revealed}</small></b><span>${l}</span></div>`;
   return `<section class="card"><h3>Pifomètre</h3><p class="sub">${own ? 'Ton' : 'Son'} nez en un chiffre : as-${own ? 'tu' : 'il'} déniché les bons athlètes, et au bon endroit ? Monde et France réunis, de 0 à ${SNIPER} pts.</p>
   <div class="tiles"><div class="tile hl"><span>Acquis</span><b class="num">${f1(j.acq)}</b></div><div class="tile"><span>À gagner</span><b class="num">${f1(j.pot)}</b></div><div class="tile"><span>Perdu</span><b class="num">${f1(j.lost)}</b></div></div>
   <div class="bar" role="img" aria-label="Pifomètre : points acquis, à gagner et perdus"><i class="pot" style="width:${pc(j.acq + j.pot)}%"></i><i class="acq" style="width:${pc(j.acq)}%"></i></div>
   <div class="legend"><span><b>Acquis</b> : points obtenus sur les athlètes déjà dévoilés.</span><span><b>À gagner</b> : points encore atteignables avec les athlètes de ${ton} Top 10 pas encore dévoilés.</span><span><b>Perdu</b> : points définitivement hors d'atteinte.</span></div>
-  <table class="sn"><thead><tr><th></th><th>Actuelle</th><th>Maximum possible</th></tr></thead><tbody>${row('Couverture', j.couv)}${row('Précision', j.prec)}</tbody></table>
+  <table class="sn"><thead><tr><th></th><th>Actuelle</th><th>Meilleur cas</th></tr></thead><tbody>${row('Couverture', j.couv)}${rowGap('Écart moyen de rang', j.gap)}</tbody></table>
   <h4 class="sn-h">Détail</h4>
   <div class="tiles four">${met(s.found, 'trouvés')}${met(s.exact, 'à la bonne place')}${met(s.near, 'à 1 rang')}${met(s.found - s.exact - s.near, 'plus loin')}</div>
   <p class="note">Base : ${s.revealed} athlètes dévoilés (Monde et France).</p></section>`;
@@ -754,6 +804,11 @@ function bindChart() {
   document.querySelectorAll('.steps [data-step]').forEach(b => b.addEventListener('click', () => show(cur + +b.dataset.step)));
   show(cur);
 }
+function clsHelp(L) {
+  const parts = []; if (leaguesOf(STATE.me).length > 1) parts.push('la ligue'); if (hasTeams(L)) parts.push('le type de classement'); parts.push('le scoring');
+  const lst = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' et ' + parts[parts.length - 1] : parts[0];
+  return `${leaguesOf(STATE.me).length > 1 ? '' : `Ligue « ${esc(L.name)} » · ${L.members.length} joueur${L.members.length > 1 ? 's' : ''}. `}Sélectionne ${lst} pour afficher le classement.`;
+}
 function vClassement() {
   const L = leagueFor(STATE.me), m = ui.metric, { cur, order, prev } = ranking(STATE, STATE.n, L, m), R = cur.res;
   const items = order.map((p, i) => {
@@ -765,11 +820,11 @@ function vClassement() {
       <div${sel('monde')}><dt>Monde</dt><dd>${cell(r.monde)}</dd></div><div${sel('france')}><dt>France</dt><dd>${cell(r.france)}</dd></div><div${sel('sniper')}><dt>Pifomètre</dt><dd>${cell(r.sniper.acq)}</dd></div><div><dt>Champion</dt><dd>${cell(r.champion, true)}</dd></div><div><dt>Looser</dt><dd>${cell(r.looser)}</dd></div></dl></li>`;
   }).join('');
   const teamMode = ui.board === 'team' && hasTeams(L);
-  const boardSw = hasTeams(L) ? `<div class="pills" role="group" aria-label="Vue"><button class="pill" data-act="board" data-b="ind" aria-pressed="${!teamMode}">Individuel</button><button class="pill" data-act="board" data-b="team" aria-pressed="${teamMode}">Équipes</button></div>` : '';
-  const filters = `<div class="pills" role="group" aria-label="Classer par">${MET.map(([k, l]) => `<button class="pill" data-metric="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>`;
-  if (teamMode) return `<div><h2>Classement</h2><p class="sub">Ligue « ${esc(L.name)} » · championnat des équipes : moyenne des points des joueurs de chaque équipe.</p></div>${leagueChips()}${boardSw}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}${teamCards(L, m)}${chartCard(L, m, true)}
+  const boardSw = hasTeams(L) ? lab('Classement', `<div class="pills" role="group" aria-label="Vue"><button class="pill" data-act="board" data-b="ind" aria-pressed="${!teamMode}">Individuel</button><button class="pill" data-act="board" data-b="team" aria-pressed="${teamMode}">Équipes</button></div>`) : '';
+  const filters = lab('Scoring', `<div class="pills" role="group" aria-label="Classer par">${MET.map(([k, l]) => `<button class="pill" data-metric="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>`);
+  if (teamMode) return `<div><h2>Classement</h2><p class="sub">${clsHelp(L)}<br>Ici, le championnat des équipes : moyenne des points des joueurs de chaque équipe.</p></div>${leagueChips()}${boardSw}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}${teamCards(L, m)}${chartCard(L, m, true)}
   <p class="note">Moyenne par joueur : une équipe moins nombreuse n'est ni avantagée ni pénalisée par sa taille, mais chaque score pèse davantage.</p>`;
-  return `<div><h2>Classement</h2><p class="sub">Ligue « ${esc(L.name)} » · ${L.members.length} joueur${L.members.length > 1 ? 's' : ''}. Clique sur un joueur pour voir son profil.</p></div>${leagueChips()}${boardSw}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}<ol class="board">${items}</ol>${chartCard(L, m)}
+  return `<div><h2>Classement</h2><p class="sub">${clsHelp(L)}<br>Clique sur un joueur pour voir son profil.</p></div>${leagueChips()}${boardSw}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}<ol class="board">${items}</ol>${chartCard(L, m)}
   <p class="note">Les cotes et le malus du Looser varient selon la taille de la ligue.</p>`;
 }
 
@@ -785,22 +840,28 @@ function vRegles() {
   ${P('<b>Cote</b> : elle récompense l\'audace. Miser sur l\'athlète que tout le monde a mis, c\'est confortable, mais ça rapporte peu : <b>×1</b>. Être le seul de la ligue à y croire, c\'est risqué, mais ça rapporte gros : <b>×2</b>. Entre les deux, la cote glisse selon le nombre de joueurs qui ont fait le même choix que toi. Elle est arrondie à une décimale.')}
   <div><p class="note" style="margin:0">Exemple dans une ligue de 4 joueurs :</p><ul class="cotes">${ex4}</ul></div>
   <div class="ex" style="margin:0"><b>Exemple.</b> Léon Marchand est 3e chez Eurosport. Tu l'avais mis 4e : 3 points de placement. Tu es le seul de ta ligue de 4 à l'avoir choisi : cote ×2. Score : 3 × 2 = <b>6 pts</b>.</div>
+  ${P('<b>Ex aequo</b> : si Eurosport classe deux athlètes à égalité, ils comptent tous les deux. Un joueur qui en a mis un à l\'une des deux places concernées (par exemple 6e ou 7e pour un ex aequo au 6e rang) est considéré comme exact : 4 points, multipliés par la cote.')}
   ${P('<b>Score maximum</b> : 40 points par classement, garantis si tes 10 athlètes sont pile à la bonne place. Les cotes peuvent encore faire monter ce score.')}
   </section>
   <section class="card stack" style="gap:12px"><div class="rule"><div class="k">2. Pifomètre</div></div>
   ${P('Le Pifomètre mesure ton flair, tout simplement : as-tu mis les bons athlètes au bon endroit ? Pas de cote ici, seul ton pif compte. Il repose sur deux ingrédients, la <b>couverture</b> et la <b>précision</b>.')}
   <div class="ex" style="margin:0;text-align:center"><i>Pifomètre = 40 × couverture² × précision</i></div>
   <div><b>Couverture : as-tu trouvé les bons athlètes ?</b><ul class="plain"><li>Chaque athlète que tu as en commun avec Eurosport t'apporte un % de couverture (jusqu'à 50 % pour les 10 athlètes du Monde et 50 % pour les 10 athlètes de la France). Ta couverture globale est la somme de ces pourcentages. Tu les as tous ? 100 %, chapeau ! Aucun ? 0 %, chou blanc…</li><li>Attention, les stars en haut du classement Eurosport pèsent plus lourd : le 1er apporte 2 fois plus de couverture que le 10e (6,7 % contre 3,3 %). Alors évite de passer à côté d'un grand nom.</li><li>Enfin, la couverture est élevée au carré pour t'inciter à « trouver plus pour gagner plus » : chaque pourcentage de couverture glané rapporte plus que le précédent. Ainsi, passer de 70 à 80 % te rapporte 3 fois plus que passer de 20 à 30 %.</li></ul></div>
-  <div><b>Précision : les as-tu placés au bon endroit ?</b><ul class="plain"><li>Chacun de tes athlètes en commun avec Eurosport reçoit un score de précision selon l'écart entre ta place et celle d'Eurosport : 100 % à la même place, puis 20 % de moins par rang d'écart, jusqu'à 0 % à 5 rangs d'écart ou plus.</li><li>Ta précision globale est la moyenne de la précision de ces athlètes : 100 %, c'est un sans-faute ; 80 %, c'est 1 rang d'écart en moyenne ; 0 %, c'est 5 rangs d'écart ou plus en moyenne.</li><li>Les athlètes que tu as mis à tort ne pénalisent pas ta précision : ils pénalisent déjà ta couverture, c'est déjà bien assez !</li></ul></div>
+  <div><b>Précision : les as-tu placés au bon endroit ?</b><ul class="plain"><li>Pour chaque athlète que tu as en commun avec Eurosport, on regarde l'écart entre ta place et la sienne : 0 rang s'il est pile à la même place, 1 rang si tu l'as mis juste à côté, et ainsi de suite (au-delà de 5 rangs, l'écart compte pour 5).</li><li>Ton <b>écart moyen de rang</b> est la moyenne de ces écarts. C'est lui qui donne ta précision : 100 % à 0 rang d'écart, puis 20 % de moins par rang d'écart moyen, jusqu'à 0 % à 5 rangs. Par exemple, 1 rang d'écart en moyenne = 80 % de précision.</li><li>Les athlètes que tu as mis à tort ne pénalisent pas ta précision : ils pénalisent déjà ta couverture, c'est déjà bien assez !</li></ul></div>
   <div><b>Le combo.</b> Le Pifomètre multiplie ta couverture et ta précision, ce qui t'oblige à être à la fois complet et précis pour scorer :<ul class="plain"><li>Tu trouves tous les athlètes mais tu es complètement à l'ouest sur leur placement ? Ta faible précision fera fondre ton Pifomètre comme neige au soleil.</li><li>Tu n'en trouves qu'un seul, mais pile à sa place ? Précision de 100 %, mais couverture ridicule : tu ne marques presque rien non plus.</li></ul></div>
-  <div class="ex" style="margin:0"><b>Exemple.</b> Couverture 62 % et précision 80 % donnent 40 × 0,62² × 0,80 = <b>12,3 pts</b>.</div>
-  ${P('<b>Score maximum</b> : 40 points, couverture et précision à 100 %.')}
+  <div class="ex" style="margin:0"><b>Exemple.</b> Couverture 62 % et écart moyen de 1 rang (soit 80 % de précision) donnent 40 × 0,62² × 0,80 = <b>12,3 pts</b>.</div>
+  ${P('<b>Score maximum</b> : 40 points, couverture à 100 % et écart moyen de 0 rang.')}
   </section>
   <section class="card stack" style="gap:12px"><div class="rule"><div class="k">3. Bonus et malus</div></div>
   ${P('<b>Champion</b> : tu as vu juste sur le vainqueur ? Si ton n°1 est aussi celui d\'Eurosport, tu décroches un bonus de <b>4 × la cote</b> de cet athlète. Il peut être décroché dans les deux classements, si tu trouves les deux champions.')}
   <div><b>Looser</b> : tu as raté un athlète que presque toute ta ligue avait choisi ? Rater ce que tout le monde avait vu, ça se paie. Le malus s'applique <b>une seule fois</b>, même si tu as raté plusieurs évidences, Monde et France confondus :<ul class="plain"><li>2 joueurs : <b>0</b></li><li>3 joueurs : <b>−2</b></li><li>4 joueurs : <b>−3</b></li><li>5 joueurs et plus : <b>−5</b></li></ul></div>
   ${P('Jusqu\'à 4 joueurs, tous les autres doivent avoir mis l\'athlète. À partir de 5, il suffit qu\'au moins 80 % de la ligue l\'ait fait.')}
-  </section><p class="note">Tu peux modifier tes pronos jusqu'au ${closesLabel()}. Eurosport dévoile un athlète par jour et par classement, du 10e (vers le ${dateOf(10)}) au 1er (le ${dateOf(1)}). Si Eurosport classe deux athlètes ex aequo, ils comptent tous les deux, et un joueur qui en a mis un à l'une des deux places concernées (par exemple 6e ou 7e pour un ex aequo au 6e rang) est considéré comme exact.</p>${legalNote()}`;
+  </section>
+  <section class="card stack" style="gap:12px"><div class="rule"><div class="k">4. Classement par équipe</div></div>
+  ${P('Si ta ligue est organisée en équipes, un <b>classement par équipe</b> s\'ajoute au classement individuel. Le score d\'une équipe, c\'est tout simplement la <b>moyenne des points de ses joueurs</b>, selon le classement affiché (Total, Monde, France ou Pifomètre).')}
+  ${P('Une grande équipe n\'a donc aucun avantage sur une petite : seul le niveau moyen compte. Les cotes, elles, restent calculées sur toute la ligue. Les joueurs sans équipe ne comptent pas dans ce classement.')}
+  ${P('Le créateur de la ligue compose les équipes et peut les modifier à tout moment.')}
+  </section><p class="note">Tu peux modifier tes pronos jusqu'au ${closesLabel()} (heure de Paris). Eurosport dévoile un athlète par jour et par classement, du 10e (vers le ${dateOf(10)}) au 1er (le ${dateOf(1)}).</p>${legalNote()}`;
 }
 
 
@@ -929,7 +990,7 @@ function makeSupabaseApi(cfg) {
     },
     async signOut() { const t = token; setToken(null); uid = null; if (t) { try { await rpc('logout', { p_token: t }); } catch (_) { /* ignore */ } } },
     serverInfo: () => rpc('server_info'),
-    async snapshot() { const s = await rpc('snapshot', { p_token: token }); uid = s.me.id; return s; },
+    async snapshot(season) { const s = await rpc('snapshot', season ? { p_token: token, p_season: season } : { p_token: token }); uid = s.me.id; return s; },
     savePicks: (season, data, validate) => rpc('save_picks', { p_token: token, p_season: season, p_data: data, p_validate: !!validate }),
     createLeague: (season, name, team, teams) => rpc('create_league', { p_token: token, p_season: season, p_name: name, p_team: team || null, p_teams: teams || [] }),
     addTeam: (league, name) => rpc('add_team', { p_token: token, p_league: league, p_name: name }),
@@ -945,6 +1006,7 @@ function makeSupabaseApi(cfg) {
     setReveal: (season, c, rank, name) => rpc('set_reveal', { p_token: token, p_season: season, p_classement: c, p_rank: rank, p_name: name }),
     setSport: (key, sport) => rpc('set_sport', { p_token: token, p_key: key, p_sport: sport }),
     applySpelling: (season, variants, spelling, rules) => rpc('gm_apply_spelling', { p_token: token, p_season: season, p_variants: variants, p_spelling: spelling, p_rules: rules }),
+    createSeason: year => rpc('gm_create_season', { p_token: token, p_year: year }),
     setRules: (season, rules) => rpc('gm_set_rules', { p_token: token, p_season: season, p_rules: rules }),
     setRole: (userId, role) => rpc('set_role', { p_token: token, p_user: userId, p_role: role }),
     resetPassword: (userId, code) => rpc('admin_reset_password', { p_token: token, p_user: userId, p_new: code }),
@@ -1008,7 +1070,7 @@ async function runDiagnostic() {
     const info = await API.serverInfo();
     add(true, 'Base de données joignable et script SQL exécuté');
     add(Array.isArray(info.seasons) && info.seasons.length > 0, 'Saison présente', 'Relance le script supabase/schema.sql.');
-    const s = info.seasons[info.seasons.length - 1]; if (s) add(true, `Clôture des pronos : ${new Date(s.closes_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })} (heure de Paris)`);
+    const s = info.seasons[info.seasons.length - 1]; if (s) add(true, `Clôture des pronos : ${fmtClose(Date.parse(s.closes_at))} (heure de Paris)`);
     const diff = Math.abs(Date.parse(info.now) - Date.now()); add(diff < 120000, 'Horloge du téléphone proche de celle du serveur', diff < 120000 ? '' : 'Écart de ' + Math.round(diff / 60000) + ' min : sans gravité, la clôture suit l\'heure du serveur.');
   } catch (e) {
     const m = String(e && e.message || e);
@@ -1037,14 +1099,16 @@ const tileHtml = (c, label, i) => {
   return `<div class="pt${filled ? ' filled' : ''}${reserve ? ' reserve' : ''}" id="tile-${c}-${i}">
     <div class="pt1"><button type="button" class="grip" data-grip="${c}:${i}" aria-label="Déplacer ${label} place ${i + 1}" title="Glisser pour déplacer">⠿</button><span class="num">${reserve ? 'R' + (i - 9) : i + 1}</span><span class="sp" id="sp-${c}-${i}"></span>
       <input id="in-${c}-${i}" data-c="${c}" data-i="${i}" value="${esc(t.n)}" class="${dup ? 'dup' : ''}" autocomplete="off" aria-label="${label} ${reserve ? 'réserve ' + (i - 9) : 'place ' + (i + 1)}" placeholder="${reserve ? 'Réserve' : 'Athlète'}" maxlength="80">
-      <span class="mv"><button type="button" data-mv="${c}:${i}:-1" aria-label="Monter"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-mv="${c}:${i}:1" aria-label="Descendre"${i === SLOTS - 1 ? ' disabled' : ''}>▼</button></span></div>
+      <span class="mv"><button type="button" data-mv="${c}:${i}:-1" aria-label="Monter"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-mv="${c}:${i}:1" aria-label="Descendre"${i === STATE.slots[c].length - 1 ? ' disabled' : ''}>▼</button></span></div>
     <div class="pt2"><select id="ps-${c}-${i}" data-psport="${c}:${i}" aria-label="Sport de l'athlète ${label} ${i + 1}"${filled ? '' : ' disabled'}>${sportOpts(sportOf(t.n))}</select>
       <input id="nt-${c}-${i}" data-note="${c}:${i}" value="${esc(t.t)}" maxlength="200" autocomplete="off" placeholder="Note perso (privée)" aria-label="Note personnelle ${label} ${i + 1}"></div></div>`;
 };
-const tilesHtml = (c, label) => Array.from({ length: SLOTS }, (_, i) => (i === 10 ? '<div class="pt-sep">Réserve : hors Top 10, non comptée</div>' : '') + tileHtml(c, label, i)).join('');
+const tilesHtml = (c, label) => { const n = STATE.slots[c].length, last = STATE.slots[c][n - 1];
+  return Array.from({ length: n }, (_, i) => (i === 10 ? '<div class="pt-sep">Réserve : hors Top 10, non comptée</div>' : '') + tileHtml(c, label, i)).join('')
+    + (n === SLOT_MIN ? '<div class="pt-sep">Réserve (facultatif) : hors Top 10, non comptée</div>' : '') + `<div class="rowflex" style="margin-top:8px">${n < SLOT_MAX ? `<button type="button" class="btn ghost small" data-act="addres" data-c="${c}">＋ Ajouter une réserve</button>` : '<span class="note">Maximum atteint (50 réservistes).</span>'}${n > SLOT_MIN && !last.n.trim() && !last.t.trim() ? `<button type="button" class="link" data-act="rmres" data-c="${c}">Retirer la dernière (vide)</button>` : ''}</div>`; };
 function repaintTiles(c) { const el = document.getElementById('tiles-' + c); if (!el) return; el.innerHTML = tilesHtml(c, CLS.find(x => x[0] === c)[1]); paintSports(); }
 function moveSlot(c, from, to, focusMv) {
-  if (to < 0 || to >= SLOTS || to === from) return;
+  if (to < 0 || to >= STATE.slots[c].length || to === from) return;
   const arr = STATE.slots[c], [x] = arr.splice(from, 1); arr.splice(to, 0, x);
   syncPicks(); repaintTiles(c); scheduleSave();
   if (focusMv) { const b = document.querySelector(`[data-mv="${c}:${to}:${focusMv}"]`); if (b && !b.disabled) b.focus(); }
@@ -1057,7 +1121,7 @@ function vPronos() {
   }
   const col = ([c, label]) => `<section class="card"><h3>${label}</h3><div id="tiles-${c}">${tilesHtml(c, label)}</div></section>`;
   const s = saveText();
-  return `<div><h2>Mes pronos</h2><p class="sub">Compose ton Top 10 Monde et ton Top 10 France.<br>Déplace les tuiles avec la poignée ⠿ ou les boutons ▲ ▼.<br>Les cinq emplacements de réserve servent de brouillon : seuls les Top 10 sont retenus.<br>Tu peux noter ce que l’athlète a fait cette année : cette antisèche reste pour toi.<br>Tes pronos s’enregistrent automatiquement. Clique sur <b>Valider</b> quand tes deux Top 10 sont complets pour mettre les rappels en sourdine.</p></div>
+  return `<div><h2>Mes pronos</h2><p class="sub">Compose ton Top 10 Monde et ton Top 10 France.<br>Déplace les tuiles avec la poignée ⠿ ou les boutons ▲ ▼.<br>Les réservistes sont facultatifs et ne comptent pas : ajoute-en autant que tu veux avec « ＋ Ajouter une réserve ». Seuls les Top 10 sont retenus.<br>Tu peux noter ce que l’athlète a fait cette année : cette antisèche reste pour toi.<br>Tes pronos s’enregistrent automatiquement. Clique sur <b>Valider</b> quand tes deux Top 10 sont complets pour mettre les rappels en sourdine.</p></div>
     <section class="card cdcard"><h3>Clôture des pronos dans</h3>${cdHtml()}<p style="margin-top:10px">Modifiables jusqu'au ${closesLabel()}</p></section>
     <button class="btn gold block" data-act="save">Valider mes pronos</button><div class="${s[1]}" id="saveMsg">${esc(s[0])}</div>${col(CLS[0])}${col(CLS[1])}<div><button class="btn ghost block" data-act="dl-own">Télécharger mes pronos (CSV)</button><p class="note" style="margin:6px 0 0">Ta copie personnelle : tes dix athlètes par classement, ta réserve et tes notes. Un fichier à garder au chaud.</p></div>`;
 }
@@ -1070,7 +1134,8 @@ async function pushRefresh() {
   if (isIOS() && !isStandalone()) { ui.pushState = 'ios-install'; return; }
   if (!pushSupported()) { ui.pushState = 'unsupported'; return; }
   if (Notification.permission === 'denied') { ui.pushState = 'denied'; return; }
-  try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); ui.pushState = sub ? 'on' : 'off'; }
+  try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); ui.pushState = sub ? 'on' : 'off';
+    if (sub && !ui.pushSynced && API && Notification.permission === 'granted') { ui.pushSynced = true; const j = sub.toJSON(); if (j.keys) API.pushSubscribe(j.endpoint, j.keys.p256dh, j.keys.auth).catch(() => {}); } }   // l'abonnement est renvoyé au serveur à chaque ouverture : s'il a changé de côté navigateur, il est remis à jour
   catch (_) { ui.pushState = 'unsupported'; }
 }
 function pushCard() {
@@ -1078,7 +1143,7 @@ function pushCard() {
     'ios-install': '<p class="note" style="margin:0">Sur iPhone, ajoute d\'abord l\'application à ton écran d\'accueil (carte ci-dessus), puis rouvre-la depuis son icône : le bouton d\'activation apparaîtra ici.</p>',
     denied: '<p class="note" style="margin:0">Les notifications sont bloquées dans les réglages de ton navigateur ou de ton téléphone. Autorise-les pour ce site, puis reviens ici.</p>',
     off: '<div><button class="btn small" data-act="pushon">Activer les notifications</button></div>',
-    on: '<p class="note" style="margin:0">Notifications activées sur cet appareil ✓</p><div class="rowflex"><button class="btn ghost small" data-act="pushtest">Envoyer un test</button><button class="btn ghost small" data-act="pushoff">Désactiver</button></div>' }[st];
+    on: '<p class="note" style="margin:0">Notifications activées sur cet appareil ✓</p><div class="rowflex"><button class="btn ghost small" data-act="pushtest">Envoyer un test</button><button class="btn ghost small" data-act="pushoff">Désactiver</button></div><p class="note" style="margin:0">Tu ne reçois les messages qu\'en ouvrant l\'application ? Sur Android : Réglages du téléphone › Applications › Chrome (ou l\'application installée) › Batterie › « Sans restriction ». Vérifie aussi que les notifications du site ne sont pas en mode silencieux.</p>' }[st];
   if (st === 'off-config') return '';
   return `<section class="card stack"><h3>Notifications</h3><p class="sub" style="margin:0">Des rappels avant la clôture, puis un message à chaque athlète dévoilé et à chaque changement de classement. À activer sur chaque appareil.</p>${info}</section>`;
 }
@@ -1118,7 +1183,7 @@ function teamManage(l) {
 function leagueRow(l, id, own) {
   const rankTxt = nDays() > 0 ? (() => { const o = ranking(STATE, STATE.n, l); return ` · ${o.order.indexOf(id) + 1}e · ${f1(o.cur.res[id].total)} pts`; })() : '';
   const canManage = own && (l.owner === STATE.me || isAdmin(STATE.me));
-  let h = `<div class="lg"><div><b>${esc(l.name)}</b><div class="note">${l.members.length} joueur${l.members.length > 1 ? 's' : ''}${rankTxt}</div></div>${own ? `<button class="btn ghost small" data-open="${esc(l.id)}">Classement</button>` : ''}
+  let h = `<div class="lg"><div><b>${esc(l.name)}</b> <span class="tag arch">${STATE.season}</span><div class="note">${l.members.length} joueur${l.members.length > 1 ? 's' : ''}${rankTxt}</div></div>${own ? `<button class="btn ghost small" data-open="${esc(l.id)}">Classement</button>` : ''}
     ${own ? `<div class="rowflex"><span class="code">${esc(l.code)}</span><button class="link" data-act="copy" data-code="${esc(l.code)}">Copier le code</button>${canManage ? `<button class="link" data-act="manage" data-id="${esc(l.id)}">Gérer</button>` : ''}<button class="link" data-act="leave" data-id="${esc(l.id)}">Quitter</button></div>` : ''}</div>`;
   if (own && canManage && ui.manage === l.id) {
     h += `<div class="stack" style="padding:4px 0 12px"><label class="lab" for="rename-name">Nom de la ligue</label><div class="rowflex"><input class="field" id="rename-name" maxlength="40" value="${esc(l.name)}" style="flex:1"><button class="btn small" data-act="rename" data-id="${esc(l.id)}">Renommer</button></div><p class="note" style="margin:0">Le nom doit être libre : deux ligues ne peuvent pas porter le même nom.</p>
@@ -1135,11 +1200,15 @@ function vProfil() {
   let h = !own ? '<div><button class="btn ghost small" data-act="back">← Retour</button></div>' : '';
   h += `<section class="card"><div class="pro"><div class="avatar">${esc(initials(u.name))}</div><div><h2>${esc(u.name)}</h2><div class="note">${own ? 'Ton profil' : 'Profil du joueur'} · ${mine.length} ligue${mine.length > 1 ? 's' : ''}</div></div></div>
   <dl class="kv"><dt>Pseudo</dt><dd>${esc(u.name)}</dd><dt>Type de profil</dt><dd>${roleBadge(u)}</dd>${own ? `<dt>Pronos</dt><dd>${STATE.validated[id] ? 'Validés ✓' : lk ? 'Clos' : 'Pas encore validés'}</dd><dt>Code secret</dt><dd>••••••</dd>` : ''}</dl></section>`;
-  h += `<section class="card"><h3>${own ? 'Mes ligues' : 'Ses ligues'}</h3>` + (mine.length ? mine.map(l => leagueRow(l, id, own)).join('') : '<p class="note">Aucune ligue pour l\'instant.</p>');
-  if (own) {
+  const cur = isCurrentSeason();
+  h += `<section class="card"><h3>${own ? 'Mes ligues' : 'Ses ligues'} · ${STATE.season}</h3>`
+    + (own && STATE.seasons.length > 1 ? `<div style="margin:0 0 6px"><label class="lab" for="seasel">Saison affichée</label><select class="field" id="seasel" data-seasel>${STATE.seasons.slice().sort((a, b) => b.id - a.id).map(x => `<option value="${x.id}"${x.id === STATE.season ? ' selected' : ''}>Saison ${x.id}</option>`).join('')}</select>${cur ? '' : '<p class="note" style="margin:6px 0 0">Saison archivée : tu la consultes, sans pouvoir la modifier.</p>'}</div>` : '')
+    + (mine.length ? mine.map(l => leagueRow(l, id, own)).join('') : '<p class="note">Aucune ligue pour l\'instant.</p>');
+  if (own && !cur) h += '<p class="note" style="margin:12px 0 0">Pour créer ou rejoindre une ligue, repasse sur la saison en cours.</p>';
+  if (own && cur) {
     h += `<div class="rowflex" style="margin-top:12px"><button class="btn small" data-act="joinopen">Rejoindre avec un code</button><button class="btn ghost small" data-act="createopen">Créer une ligue</button></div>`;
     if (ui.joinOpen) h += `<div class="stack" style="margin-top:12px"><label class="lab" for="join-code">Code de la ligue</label><input class="field" id="join-code" maxlength="8" autocomplete="off" placeholder="Ex. K7P3QX" style="text-transform:uppercase"><label class="lab" for="join-team">Ton équipe</label><input class="field" id="join-team" list="join-teams" maxlength="24" autocomplete="off" placeholder="Ex. Cocard (obligatoire si la ligue a des équipes)"><datalist id="join-teams">${ui.joinTeams.map(t => `<option value="${esc(t)}">`).join('')}</datalist><p class="note" style="margin:0">Choisis une équipe proposée, ou écris-en une nouvelle. Le créateur de la ligue pourra la modifier.</p><button class="btn block" data-act="join">Rejoindre</button><div class="msg ${ui.joinMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.joinMsg.replace(/^!/, ''))}</div></div>`;
-    if (ui.createOpen) h += `<div class="stack" style="margin-top:12px"><label class="lab" for="new-name">Nom de la ligue</label><input class="field" id="new-name" maxlength="40" autocomplete="off" placeholder="Ex. Les copains de Max"><label class="lab" for="new-teams">Équipes de la ligue (facultatif)</label><input class="field" id="new-teams" maxlength="120" autocomplete="off" placeholder="Ex. Cocard, Herbain, Pousset"><label class="lab" for="new-team">Ton équipe (facultatif)</label><input class="field" id="new-team" maxlength="24" autocomplete="off" placeholder="Ex. Cocard"><p class="note" style="margin:0">Pour un championnat par équipe, écris les équipes séparées par des virgules : chaque joueur qui rejoindra devra choisir la sienne. Tu pourras tout modifier plus tard dans « Gérer ».</p><button class="btn block" data-act="create">Créer la ligue</button><div class="msg ${ui.createMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.createMsg.replace(/^!/, ''))}</div></div>`;
+    if (ui.createOpen) h += `<div class="stack" style="margin-top:12px"><p class="note" style="margin:0">Cette ligue jouera la saison <b>${STATE.season}</b>.</p><label class="lab" for="new-name">Nom de la ligue</label><input class="field" id="new-name" maxlength="40" autocomplete="off" placeholder="Ex. Les copains de Max"><label class="lab" for="new-teams">Équipes de la ligue (facultatif)</label><input class="field" id="new-teams" maxlength="120" autocomplete="off" placeholder="Ex. Cocard, Herbain, Pousset"><label class="lab" for="new-team">Ton équipe (facultatif)</label><input class="field" id="new-team" maxlength="24" autocomplete="off" placeholder="Ex. Cocard"><p class="note" style="margin:0">Pour un championnat par équipe, écris les équipes séparées par des virgules : chaque joueur qui rejoindra devra choisir la sienne. Tu pourras tout modifier plus tard dans « Gérer ».</p><button class="btn block" data-act="create">Créer la ligue</button><div class="msg ${ui.createMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.createMsg.replace(/^!/, ''))}</div></div>`;
   }
   h += '</section>';
   if (!own) {
@@ -1193,7 +1262,15 @@ function vGm() {
   <div><h3>Conflits avec les athlètes publiés${cf.length ? ' (' + cf.length + ')' : ''}</h3></div>${conf}
   <div><h3>Athlètes publiés par Eurosport</h3><p class="sub" style="margin:4px 0 0">Saisis le nom, puis clique sur « Valider la publication » : tu dois d'abord valider les rapprochements avec les pronos des joueurs (nom de famille seul, accent, faute). Ordre : le 10e en premier, le 1er le 31 décembre.</p></div>${col(CLS[0])}${col(CLS[1])}
   <div><h3>Joueurs et rôles</h3><p class="sub" style="margin:4px 0 0">Tu peux nommer ou retirer un gamemaster, et donner un nouveau code à un joueur qui a oublié le sien. Il reste toujours au moins un gamemaster. Les gamemasters sont en haut de la liste.</p></div><section class="card stack">${people}</section>
+  ${seasonCard()}
   <div><h3>Sauvegarde des pronos</h3><p class="sub" style="margin:4px 0 0">Un fichier avec les pronos de tous les joueurs, à garder de côté en cas de pépin. Disponible après la clôture, quand les gamemasters peuvent voir les pronos.</p></div>${clo ? '<div><button class="btn gold block" data-act="dl-all">Télécharger les pronos de tous les joueurs (CSV)</button></div>' : `<section class="card"><p class="note" style="margin:0">Disponible après la clôture (${closesLabel()}).</p></section>`}`;
+}
+
+/* Ouverture de la saison suivante : clôture le 19 décembre à 23 h 59, marge si Eurosport avance son calendrier */
+function seasonCard() {
+  const y = Math.max(...STATE.seasons.map(x => x.id)) + 1;
+  if (!isCurrentSeason() || !locked()) return '';
+  return `<section class="card stack"><h3>Saison ${y}</h3><p class="sub" style="margin:0">Quand la saison ${STATE.season} est terminée, ouvre la suivante : les joueurs gardent leur compte, créent ou rejoignent des ligues pour ${y}, et ${STATE.season} reste consultable dans Profil. Clôture des pronos le <b>19 décembre ${y} à 23 h 59</b> (heure de Paris) : une marge si Eurosport avance son calendrier.</p><button class="btn gold" data-act="newseason" data-y="${y}">Ouvrir la saison ${y}</button></section>`;
 }
 
 /* --- assemblage --- */
@@ -1217,7 +1294,7 @@ function render() {
   const v = ui.view, body = v === 'pronos' ? vPronos() : v === 'resultats' ? vResultats() : v === 'classement' ? vClassement() : v === 'regles' ? vRegles() : v === 'gm' ? vGm() : vProfil();
   const pend = isAdmin(STATE.me) ? pendingCount() : 0;
   const alertHtml = pend && v !== 'gm' ? `<button class="alert" data-go="gm"><span>⚠ ${pend} nom${pend > 1 ? 's' : ''} à rapprocher. Ouvrir l'espace gamemaster.</span></button>` : '';
-  app.innerHTML = `<header class="top"><div class="brand"><div><h1>Classement Eurosport</h1><small>${esc(STATE.seasonLabel.toUpperCase())} · MONDE ET FRANCE</small></div>${starsHtml(nDays())}</div>
+  app.innerHTML = `<header class="top"><div class="brand"><div><h1>Classement Eurosport</h1><small>TOP 10 ATHLÈTES MONDE &amp; FRANCE</small><small class="sai${isCurrentSeason() ? '' : ' arch'}">SAISON ${STATE.season} · ${isCurrentSeason() ? 'EN COURS' : 'ARCHIVE'}</small></div>${starsHtml(nDays())}</div>
 </header>
     <main>${alertHtml}${v === 'profil' ? '' : pushBanner()}${body}</main>
     <nav class="bottom" aria-label="Sections"><div>${TABS.map(t => `<button data-go="${t[0]}"${(v === t[0] || (v === 'gm' && t[0] === 'profil')) ? ' aria-current="page"' : ''}>${ICON[t[0]]}<span>${t[1]}</span>${t[0] === 'profil' && pend ? `<b class="dot">${pend}</b>` : ''}</button>`).join('')}</div></nav>`;
@@ -1234,6 +1311,8 @@ document.addEventListener('input', e => {   // à la saisie du code d'une ligue 
 document.addEventListener('change', e => {
   const mt = e.target.closest && e.target.closest('select[data-mteam]');
   if (mt) { act(() => API.setMemberTeam(mt.dataset.mlg, mt.dataset.mteam, mt.value), 'Équipe enregistrée'); return; }
+  const ss = e.target.closest && e.target.closest('select[data-seasel]');
+  if (ss) { const id = +ss.value; ui.seasonSel = id === Math.max(...STATE.seasons.map(x => x.id)) ? null : id; ui.hl = {}; ui.step = null; ui.profile = null; refresh().catch(err => toast(errMsg(err))); return; }
   const sel = e.target.closest && e.target.closest('select[data-hlsel]'); if (!sel) return;
   const v = sel.value, Lg = leagueFor(STATE.me); ui.hl = {};
   if (v === 'me') ui.hl[STATE.me] = true;
@@ -1243,10 +1322,35 @@ document.addEventListener('change', e => {
   else if (/^g\d+$/.test(v)) { const g = loadGroups()[+v.slice(1)]; if (g) g.ids.filter(id => Lg.members.includes(id)).forEach(id => { ui.hl[id] = true; }); }
   render();
 });
+/* Analyse par athlète : champ de recherche + liste de suggestions maison (la liste native d'Android devenait illisible sur fond sombre) */
+function anaHits(c, q) {
+  const M = (ui.anaMap || {})[c]; if (!M) return [];
+  const nq = norm(String(q || '').replace(/^[^\p{L}\p{N}]+/u, ''));
+  return M.keys.filter(k => !nq || norm(M.disp[k]).includes(nq));
+}
+function anaSug(c, q) {
+  const M = (ui.anaMap || {})[c], box = document.getElementById('ana-sug'); if (!M || !box) return;
+  const hits = anaHits(c, q);
+  box.innerHTML = hits.length ? hits.map(k => `<button type="button" class="sug-i" data-anapick="${esc(k)}" data-anac="${c}">${esc(M.labels[k])}</button>`).join('') : '<div class="note" style="padding:10px 12px;margin:0">Aucun athlète ne correspond.</div>';
+  box.hidden = false;
+}
+function anaPick(c, k) { ui.ana = Object.assign({}, ui.ana, { [c]: k }); render(); }
+document.addEventListener('input', e => { const t = e.target; if (t && t.dataset && t.dataset.anain) anaSug(t.dataset.anain, t.value); });
+document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.anain) return; const c = t.dataset.anain, M = (ui.anaMap || {})[c], sel = (ui.ana || {})[c];
+  anaSug(c, sel && M && t.value === M.labels[sel] ? '' : t.value); try { t.select(); } catch (_) { /* ignore */ } });
+document.addEventListener('keydown', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.anain || e.key !== 'Enter') return; e.preventDefault(); const h = anaHits(t.dataset.anain, t.value); if (h.length) anaPick(t.dataset.anain, h[0]); });
+document.addEventListener('click', e => { if (e.target.closest && !e.target.closest('.anabox')) { const b = document.getElementById('ana-sug'); if (b) b.hidden = true; } });
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-go],[data-user],[data-lg],[data-open],[data-act],[data-metric]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-user],[data-lg],[data-open],[data-act],[data-metric],[data-ana],[data-anapick]'); if (!t) return;
   const D = t.dataset;
-  if (D.go) go(D.go);
+  if (D.anapick !== undefined) anaPick(D.anac, D.anapick);
+  else if (D.ana !== undefined && !D.act) { ui.anaC = D.anac; ui.ana = Object.assign({}, ui.ana, { [D.anac]: D.ana }); render(); const el = document.getElementById('ana'); if (el) el.scrollIntoView({ block: 'start' }); }
+  else if (D.act === 'newseason') { if (await act(() => API.createSeason(+D.y), 'Saison ' + D.y + ' ouverte')) { ui.seasonSel = null; await refresh(); go('profil'); if (CFG.VAPID_PUBLIC_KEY && API.notify) { const r = await API.notify({}); setTimeout(() => toast(r && r.ok ? 'Notification envoyée aux joueurs (' + (r.sent || 0) + ')' : 'Saison ouverte, mais les notifications n\'ont pas pu partir'), 1200); } } }
+  else if (D.act === 'anac') { ui.anaC = D.c; render(); }
+  else if (D.act === 'anaclear') { ui.ana = Object.assign({}, ui.ana, { [D.c]: '' }); render(); }
+  else if (D.act === 'addres') { if (STATE.slots[D.c].length < SLOT_MAX) { STATE.slots[D.c].push({ n: '', t: '' }); repaintTiles(D.c); const el = document.getElementById('in-' + D.c + '-' + (STATE.slots[D.c].length - 1)); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } } }
+  else if (D.act === 'rmres') { const a = STATE.slots[D.c]; if (a.length > SLOT_MIN && !a[a.length - 1].n.trim() && !a[a.length - 1].t.trim()) { a.pop(); repaintTiles(D.c); } else { toast('La dernière réserve n\'est pas vide.'); repaintTiles(D.c); } }
+  else if (D.go) go(D.go);
   else if (D.user) { ui.profile = D.user === STATE.me ? null : D.user; ui.view = 'profil'; render(); window.scrollTo(0, 0); }
   else if (D.metric) { ui.metric = D.metric; render(); }
   else if (D.lg) { STATE.lg = D.lg; render(); }
