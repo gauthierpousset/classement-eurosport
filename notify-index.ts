@@ -283,6 +283,12 @@ function nbEvents(S, nowMs) {
   const out = [], want = id => !S.subscribed || S.subscribed.has(id);
   const push = (key, to, kind, title, body, extra) => out.push(Object.assign({ key, to, kind, title, body, tag: kind + ':' + key }, extra || {}));
   const closed = nowMs >= S.closesAt;
+  /* Ouverture d'une nouvelle saison : un message à chaque joueur (une seule fois), pendant la semaine qui suit l'ouverture */
+  if (S.seasonId >= 2027 && S.seasonCreated && nowMs - S.seasonCreated < 7 * NB_DAY && !closed) {
+    const w = new Date(S.closesAt), o = { timeZone: 'Europe/Paris' };
+    const lbl = w.toLocaleDateString('fr-FR', { ...o, day: 'numeric', month: 'long' }) + ' à ' + w.toLocaleTimeString('fr-FR', { ...o, hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+    S.users.forEach(u => { if (want(u.id)) push('season:' + S.seasonId + ':' + u.id, u.id, 'saison', '🏁 Saison ' + S.seasonId + ' : c\'est parti !', `Prêt à rempiler pour une nouvelle saison du Classement Eurosport ? Commence vite à réfléchir à tes pronos : crée ou rejoins ta ligue, tu as jusqu'au ${lbl} (heure de Paris).`); });
+  }
   if (!closed) {
     let step = null; NB_STEPS.forEach(([k, d]) => { if (nowMs >= S.closesAt - d) step = [k, d]; });
     if (step) S.users.forEach(u => {
@@ -360,14 +366,14 @@ function stateFrom(d) {
   const byId = {}; users.forEach(u => { byId[u.id] = true; });
   const leagues = d.leagues.map(l => ({ id: l.id, name: l.name, members: d.members.filter(m => m.league_id === l.id).map(m => m.user_id).filter(id => byId[id]) }));
   const subSince = {}; d.subs.forEach(s => { const t = Date.parse(s.created_at); if (!(s.account_id in subSince) || t < subSince[s.account_id]) subSince[s.account_id] = t; });
-  return { closesAt: Date.parse(d.season.closes_at), users, leagues, picks, validated, actual, aliases, distinct, subscribed: null, subSince, logged: new Set(d.log) };
+  return { seasonId: d.season.id, seasonCreated: d.season.created_at ? Date.parse(d.season.created_at) : 0, closesAt: Date.parse(d.season.closes_at), users, leagues, picks, validated, actual, aliases, distinct, subscribed: null, subSince, logged: new Set(d.log) };
 }
 
 /* Retourne le nombre d'envois réussis et d'échecs « temporaires » (réseau, service saturé) : ceux-là seront retentés au prochain passage */
 async function sendTo(subs, payload, report) {
   const body = JSON.stringify(payload); let ok = 0, retry = 0;
   for (const s of subs) {
-    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 6 * 3600, urgency: 'normal' }); report.sent++; ok++; }
+    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 24 * 3600, urgency: 'high' }); report.sent++; ok++; }
     catch (e) {
       report.failed++;
       if (e && (e.statusCode === 404 || e.statusCode === 410)) { report.dropped++; try { await rpc('push_drop', { p_endpoint: s.endpoint }); } catch (_) { /* ignore */ } }
