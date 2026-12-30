@@ -532,8 +532,8 @@ function ownPicksRows() {
   });
   return rows;
 }
-/* Tous les joueurs (gamemaster, après la clôture) : un athlète par ligne, avec les ligues du joueur, la place réelle Eurosport si l'athlète est déjà publié,
-   puis, sous un saut de ligne, la liste des athlètes publiés par Eurosport (ex aequo compris) */
+/* Tous les joueurs (gamemaster, après la clôture) : un athlète par ligne, avec les ligues du joueur, la place réelle Eurosport si l'athlète est déjà publié ;
+   puis, sous des sauts de ligne : les athlètes publiés par Eurosport (ex aequo compris), les joueurs de chaque ligue avec leur équipe et leurs points, et le classement par équipe */
 function allPicksRows() {
   const real = {};   // athlète (orthographe rapprochée) -> place Eurosport publiée
   CLS.forEach(([c]) => { real[c] = {}; (STATE.actual[c] || []).forEach((n, i) => { const k = n && keyOf(STATE, n); if (k) real[c][k] = i < 10 ? i + 1 : (i - 9) + ' (ex aequo)'; }); });
@@ -548,6 +548,19 @@ function allPicksRows() {
     for (let i = 0; i < 20; i++) if (String(A[i] || '').trim()) list.push([label, i < 10 ? i + 1 : (i - 9) + ' (ex aequo)', A[i], i < 10 ? i + 1 : i - 9, i < 10 ? 0 : 1]);
     list.sort((x, y) => x[3] - y[3] || x[4] - y[4]).forEach(r => rows.push(r.slice(0, 3)));
   });
+  /* Ligues, équipes et points : un joueur par ligne et par ligue, avec son équipe et ses points calculés par l'appli (barème et cotes de sa ligue) */
+  const n1 = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
+  rows.push([], ['Ligues, équipes et points (état actuel des résultats publiés)'], ['Saison', 'Ligue', 'Joueur', 'Équipe', 'Général', 'Monde', 'France', 'Pifomètre', 'Bonus champion', 'Malus looser', 'Rang dans la ligue']);
+  const teamRows = [];
+  STATE.leagues.forEach(L => {
+    const res = compute(STATE, STATE.n, L).res, ord = L.members.slice().sort((x, y) => res[y].total - res[x].total || L.members.indexOf(x) - L.members.indexOf(y));
+    ord.forEach((id, i) => rows.push([STATE.season, L.name, uname(id), (L.teams || {})[id] || '', n1(res[id].total), n1(res[id].monde), n1(res[id].france), n1(res[id].sniper.acq), n1(res[id].champion), n1(res[id].looser), i + 1]));
+    teamsOf(L).forEach(t => { const av = f => t.ids.reduce((z, id) => z + f(res[id]), 0) / t.ids.length; teamRows.push([STATE.season, L.name, t.name, t.ids.length, n1(av(r => r.total)), n1(av(r => r.monde)), n1(av(r => r.france)), n1(av(r => r.sniper.acq)), av(r => r.total)]); });
+  });
+  if (teamRows.length) {
+    rows.push([], ['Classement par équipe (moyenne des points des joueurs)'], ['Saison', 'Ligue', 'Équipe', 'Joueurs', 'Moyenne Général', 'Moyenne Monde', 'Moyenne France', 'Moyenne Pifomètre']);
+    teamRows.sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'fr') || y[8] - x[8]).forEach(r => rows.push(r.slice(0, 8)));
+  }
   return rows;
 }
 const exportOwn = () => { downloadText('pronos_' + fileSlug(user(STATE.me).name) + '.csv', csvText(ownPicksRows())); toast('Fichier téléchargé'); };
@@ -1276,7 +1289,7 @@ function vGm() {
   <div><h3>Athlètes publiés par Eurosport</h3><p class="sub" style="margin:4px 0 0">Saisis le nom, puis clique sur « Valider la publication » : tu dois d'abord valider les rapprochements avec les pronos des joueurs (nom de famille seul, accent, faute). Ordre : le 10e en premier, le 1er le 31 décembre.</p></div>${col(CLS[0])}${col(CLS[1])}
   <div><h3>Joueurs et rôles</h3><p class="sub" style="margin:4px 0 0">Tu peux nommer ou retirer un gamemaster, et donner un nouveau code à un joueur qui a oublié le sien. Il reste toujours au moins un gamemaster. Les gamemasters sont en haut de la liste.</p></div><section class="card stack">${people}</section>
   ${seasonCard()}
-  <div><h3>Sauvegarde des pronos</h3><p class="sub" style="margin:4px 0 0">Un fichier avec les pronos de tous les joueurs et les athlètes déjà publiés par Eurosport, à garder de côté en cas de pépin ou à ouvrir dans Excel. Disponible après la clôture, quand les gamemasters peuvent voir les pronos.</p></div>${clo ? '<div><button class="btn gold block" data-act="dl-all">Télécharger les pronos et les résultats (CSV)</button></div>' : `<section class="card"><p class="note" style="margin:0">Disponible après la clôture (${closesLabel()}).</p></section>`}`;
+  <div><h3>Sauvegarde des pronos</h3><p class="sub" style="margin:4px 0 0">Un fichier avec les pronos de tous les joueurs, les athlètes déjà publiés par Eurosport, les équipes et les points de chaque ligue, à garder de côté en cas de pépin ou à ouvrir dans Excel. Disponible après la clôture, quand les gamemasters peuvent voir les pronos.</p></div>${clo ? '<div><button class="btn gold block" data-act="dl-all">Télécharger les pronos et les résultats (CSV)</button></div>' : `<section class="card"><p class="note" style="margin:0">Disponible après la clôture (${closesLabel()}).</p></section>`}`;
 }
 
 /* Ouverture de la saison suivante : clôture le 19 décembre à 23 h 59, marge si Eurosport avance son calendrier */
