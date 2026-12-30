@@ -377,7 +377,7 @@ function compute(st, nn, lg) {
   return { res, N, k: kAll };
 }
 
-const MET = [['total', 'Total'], ['monde', 'Monde'], ['france', 'France'], ['sniper', 'Pifomètre']];
+const MET = [['total', 'Général'], ['monde', 'Monde'], ['france', 'France'], ['sniper', 'Pifomètre']];
 const mval = (r, m) => m === 'sniper' ? r.sniper.acq : r[m];
 function ranking(st, nn, lg, m = 'total') {
   const sorter = r => (a, b) => mval(r[b], m) - mval(r[a], m) || lg.members.indexOf(a) - lg.members.indexOf(b);
@@ -706,23 +706,25 @@ function chartCard(L, m, teamMode) {
   const Ps = []; for (let k = 0; k <= n; k++) Ps.push(sOf(k).P);
   const starK = i => { for (let k = 1; k <= n; k++) if (Ps[k].france >= i && Ps[k].monde >= i) return k; return 0; };
   const st = k => sOf(k).nn;
+  const comp = r => m === 'total' ? [r.total, r.total - r.sniper.acq, r.sniper.acq] : [mval(r, m)];   // [valeur affichée] ou, pour le total : [total, points des athlètes, points du Pifomètre]
   const valsAt = k => {
     const S = sOf(k), r0 = compute(STATE, S.nn, L).res;
-    if (!S.part) return ps.map(id => mval(r0[id], m));
+    if (!S.part) return ps.map(id => comp(r0[id]));
     const u = S.part.u, nf = Object.assign({}, S.nn); nf[u.c] = u.nAfter; const r1 = compute(STATE, nf, L).res;   // l'état avec les deux athlètes, partagé au prorata des points de chacun
     return ps.map(pid => {
-      const a = mval(r0[pid], m), b = mval(r1[pid], m), rows = r1[pid].cl[u.c].rows;
+      const a = comp(r0[pid]), b = comp(r1[pid]), rows = r1[pid].cl[u.c].rows;
       const pt = e => { const h = rows.find(x => x.status === 'hit' && x.slot === e.slot); return h ? h.pts + (h.champ || 0) : 0; };
       const tot = u.evs.reduce((z, e) => z + pt(e), 0), got = u.evs.slice(0, S.part.j).reduce((z, e) => z + pt(e), 0);
-      return a + (b - a) * (tot > 0 ? got / tot : S.part.j / u.evs.length);
+      const q = tot > 0 ? got / tot : S.part.j / u.evs.length;
+      return a.map((x, i) => x + (b[i] - x) * q);
     });
   };
   const ps = L.members, TL = teamsOf(L);
-  const series = teamMode ? TL.map((t, i) => ({ id: t.name, name: t.name, color: PAL[i % PAL.length], v: [], ids: t.ids })) : ps.map(id => ({ id, name: uname(id), color: colorOf(id), v: [] }));
+  const series = teamMode ? TL.map((t, i) => ({ id: t.name, name: t.name, color: PAL[i % PAL.length], v: [], va: [], vp: [], ids: t.ids })) : ps.map(id => ({ id, name: uname(id), color: colorOf(id), v: [], va: [], vp: [] }));
   Object.keys(ui.hl).forEach(id => { if (!series.some(s => s.id === id)) delete ui.hl[id]; });
   const hasHl = series.some(s => ui.hl[s.id]), isSel = s => !hasHl || !!ui.hl[s.id];
   const selIds = series.filter(s => ui.hl[s.id]).map(s => s.id), ord = teamMode ? [] : ranking(STATE, STATE.n, L, m).order, top3 = ord.slice(0, 3), flop3 = ord.slice(-3), G = teamMode ? [] : loadGroups();
-  const preset = [['all', 'Tous les joueurs'], ['me', 'Moi'], ['top3', 'Top 3'], ['flop3', 'Flop 3']].concat(TL.map(t => ['t:' + t.name, 'Équipe ' + t.name]));
+  const preset = [['all', 'Tous les joueurs'], ['me', 'Moi'], ['top3', 'Top 3'], ['flop3', 'Flop 3']].concat(TL.map(t => ['t:' + t.name, t.name]));
   const tsets = { me: [STATE.me], top3, flop3 }; TL.forEach(t => { tsets['t:' + t.name] = t.ids; });
   /* nettoyage : un groupe perso identique à « Moi » ou à une équipe de la ligue fait doublon avec les présélections ; on le retire de la mémoire de l'appareil */
   const dupG = g => { const ids = g.ids.filter(id => L.members.includes(id)); return !ids.length || [STATE.me].concat([]).some(x => sameSet(ids, [x])) || TL.some(t => sameSet(ids, t.ids)); };
@@ -732,7 +734,7 @@ function chartCard(L, m, teamMode) {
   const gbar = teamMode ? '' : ui.grpNew
     ? `<div class="gbar"><input id="grpname" maxlength="20" placeholder="Nom du groupe (ex. La famille)" aria-label="Nom du groupe"><button data-act="grpsave">Enregistrer</button><button data-act="grpcancel">Annuler</button></div>`
     : `<div class="gbar"><select data-hlsel aria-label="Joueurs à mettre en avant">${preset.map(([v, l]) => `<option value="${esc(v)}"${cv === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}${G.map((g, i) => `<option value="g${i}"${cv === 'g' + i ? ' selected' : ''}>${esc(g.n)}</option>`).join('')}${cv === 'custom' ? `<option value="custom" selected>Ma sélection (${selIds.length})</option>` : ''}</select>${cv === 'custom' ? '<button data-act="grpnew">＋ Groupe</button>' : ''}${/^g\d+$/.test(cv) ? '<button data-act="grpdel" aria-label="Supprimer ce groupe">Supprimer</button>' : ''}</div>`;
-  for (let k = 0; k <= n; k++) { const vv = valsAt(k); series.forEach((s, i) => s.v.push(teamMode ? s.ids.reduce((z, id) => z + vv[ps.indexOf(id)], 0) / s.ids.length : vv[i])); }
+  for (let k = 0; k <= n; k++) { const vv = valsAt(k); series.forEach((s, i) => { const g = c => teamMode ? s.ids.reduce((z, id) => z + vv[ps.indexOf(id)][c], 0) / s.ids.length : vv[i][c]; s.v.push(g(0)); if (m === 'total') { s.va.push(g(1)); s.vp.push(g(2)); } }); }
   const vis = series.filter(isSel), all = series.flatMap(s => s.v), hi = Math.max(...all, 0), lo = Math.min(...all, 0);
   const rawStep = (hi - lo || 1) / 4, pw = Math.pow(10, Math.floor(Math.log10(rawStep))), fr = rawStep / pw;
   const tStep = (fr <= 1 ? 1 : fr <= 2 ? 2 : fr <= 2.5 ? 2.5 : fr <= 5 ? 5 : 10) * pw;   // échelle ajustée à tous les joueurs et toutes les étapes (indépendante de la sélection) : le meilleur occupe toute la hauteur
@@ -765,13 +767,13 @@ function chartCard(L, m, teamMode) {
   }
   const aria = `Progression du score « ${label} » par athlète révélé. ` + series.map(s => `${s.name} : ${f1(s.v[n])} points après ${n} athlètes`).join(' ; ');
   
-  return `<section class="card"><h3>Progression · ${label}${teamMode ? ' · moyenne par joueur' : ''}</h3><p class="sub" style="margin:2px 0 8px">Points après chaque athlète dévoilé (France puis Monde, du 10e au 1er). La colonne « Étape » montre ce que chaque athlète a rapporté. Touche le graphique, une étoile ou une flèche pour changer d'étape.</p>
+  return `<section class="card"><h3>Progression · ${label}${teamMode ? ' · moyenne par joueur' : ''}</h3><p class="sub" style="margin:2px 0 8px">Points après chaque athlète dévoilé (France puis Monde, du 10e au 1er). ${m === 'total' ? 'Pour chaque étape, la colonne « Monde » ou « France » (selon l\'athlète dévoilé) donne les points de l\'athlète, et « Pifo. » l\'évolution du Pifomètre.' : 'La colonne « Étape » montre ce que l\'athlète dévoilé a rapporté.'} Touche le graphique, une étoile ou une flèche pour changer d'étape.</p>
     ${gbar}
     <div class="chartwrap"><svg id="chart" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${esc(aria)}" tabindex="0">${g}${lines}${dots}${labels}<line id="xh" y1="${mt}" y2="${Ht - mb}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="3 3" style="display:none"/></svg></div>
     <div class="steps" role="group" aria-label="Choisir l'étape : un athlète dévoilé à la fois"><button class="arr" data-step="-1" aria-label="Athlète précédent">◀</button><div class="stepbtns">${[...Array(10)].map((_, i) => { const kk = starK(i + 1); return `<button data-k="${kk}" aria-label="${11 - (i + 1)}e place : ${kk ? 'étape ' + kk : 'pas encore dévoilée'}" aria-pressed="false"${kk ? '' : ' disabled'}><span class="st">★</span><small>${10 - i}</small></button>`; }).join('')}</div><button class="arr" data-step="1" aria-label="Athlète suivant">▶</button></div>
     <div id="tip" class="tip" aria-live="polite"></div>
     ${teamMode ? '' : '<p class="note" style="margin:8px 0 0">Pour créer un groupe : touche les joueurs à suivre dans le tableau, puis « ＋ Groupe » (au-dessus du graphique) et donne-lui un nom. Il sera ensuite dans le menu.</p>'}
-    <table class="pt"><thead><tr><th>${teamMode ? 'Touche une équipe pour la suivre' : 'Touche un joueur pour le suivre'}</th><th id="pth">Pts</th><th>Étape</th></tr></thead><tbody id="ptb"></tbody></table></section>`;
+    <table class="pt"><thead><tr><th>${teamMode ? 'Touche une équipe pour la suivre' : 'Touche un joueur pour le suivre'}</th><th id="pth">Pts</th>${m === 'total' ? '<th id="pth2">Athlète</th><th>Pifo.</th>' : '<th>Étape</th>'}</tr></thead><tbody id="ptb"></tbody></table></section>`;
 }
 function bindChart() {
   const svg = document.getElementById('chart'); if (!svg || !CH) return;
@@ -790,11 +792,13 @@ function bindChart() {
     tip.appendChild(mk('div', 'h', e ? `Étape ${k}/${CH.n} · ${rl(e.sp)}${e.tie ? ' ex aequo' : ''} ${e.cl}${e.name ? ' : ' + e.name : ''} (${dateOf(e.tp)})` : 'Avant la première révélation'));
     const tb = document.getElementById('ptb'); tb.textContent = '';
     document.getElementById('pth').textContent = 'Pts';
-    CH.series.map(s => ({ s, v: s.v[k], d: k ? s.v[k] - s.v[k - 1] : 0 })).sort((a, b) => b.v - a.v).forEach(o => {
+    const h2 = document.getElementById('pth2'); if (h2) h2.textContent = e ? e.cl : 'Athlète';   // « Monde » ou « France » selon l'athlète de l'étape
+    const split = CH.series[0] && CH.series[0].va.length > 0, dl = (a, i) => k ? a[k] - a[k - 1] : 0, fd = d => k && Math.abs(d) >= 0.05 ? (d > 0 ? '+' : '−') + f1(Math.abs(d)) : '·';
+    CH.series.map(s => ({ s, v: s.v[k], d: dl(s.v, k), da: split ? dl(s.va, k) : 0, dp: split ? dl(s.vp, k) : 0 })).sort((a, b) => b.v - a.v).forEach(o => {
       const on = ui.hl[o.s.id], tr = mk('tr', CH.hasHl ? (on ? 'on' : 'dim') : ''), td = mk('td'), bt = mk('button', 'pl'), key = mk('i');
       key.style.borderColor = o.s.color; bt.type = 'button'; bt.dataset.act = 'hl'; bt.dataset.id = o.s.id; bt.setAttribute('aria-pressed', String(!!on));
       bt.appendChild(key); bt.appendChild(mk('span', '', o.s.name)); td.appendChild(bt); tr.appendChild(td);
-      tr.appendChild(mk('td', 'v', f1(o.v))); tr.appendChild(mk('td', 'd', k && o.d ? (o.d > 0 ? '+' : '−') + f1(Math.abs(o.d)) : '·')); tb.appendChild(tr);
+      tr.appendChild(mk('td', 'v', f1(o.v))); if (split) { tr.appendChild(mk('td', 'd', fd(o.da))); tr.appendChild(mk('td', 'd', fd(o.dp))); } else tr.appendChild(mk('td', 'd', fd(o.d))); tb.appendChild(tr);
     });
   };
   const at = e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CH.Wd; show(Math.round((x - CH.ml) / ((CH.Wd - CH.ml - CH.mr) / CH.TOT))); };
@@ -805,7 +809,7 @@ function bindChart() {
   show(cur);
 }
 function clsHelp(L) {
-  const parts = []; if (leaguesOf(STATE.me).length > 1) parts.push('la ligue'); if (hasTeams(L)) parts.push('le type de classement'); parts.push('le scoring');
+  const parts = []; if (leaguesOf(STATE.me).length > 1) parts.push('la ligue'); if (hasTeams(L)) parts.push('le type de classement'); parts.push('le globe');
   const lst = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' et ' + parts[parts.length - 1] : parts[0];
   return `${leaguesOf(STATE.me).length > 1 ? '' : `Ligue « ${esc(L.name)} » · ${L.members.length} joueur${L.members.length > 1 ? 's' : ''}. `}Sélectionne ${lst} pour afficher le classement.`;
 }
@@ -821,7 +825,7 @@ function vClassement() {
   }).join('');
   const teamMode = ui.board === 'team' && hasTeams(L);
   const boardSw = hasTeams(L) ? lab('Classement', `<div class="pills" role="group" aria-label="Vue"><button class="pill" data-act="board" data-b="ind" aria-pressed="${!teamMode}">Individuel</button><button class="pill" data-act="board" data-b="team" aria-pressed="${teamMode}">Équipes</button></div>`) : '';
-  const filters = lab('Scoring', `<div class="pills" role="group" aria-label="Classer par">${MET.map(([k, l]) => `<button class="pill" data-metric="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>`);
+  const filters = lab('Globe', `<div class="pills" role="group" aria-label="Classer par">${MET.map(([k, l]) => `<button class="pill" data-metric="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>`);
   if (teamMode) return `<div><h2>Classement</h2><p class="sub">${clsHelp(L)}<br>Ici, le championnat des équipes : moyenne des points des joueurs de chaque équipe.</p></div>${leagueChips()}${boardSw}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}${teamCards(L, m)}${chartCard(L, m, true)}
   <p class="note">Moyenne par joueur : une équipe moins nombreuse n'est ni avantagée ni pénalisée par sa taille, mais chaque score pèse davantage.</p>`;
   return `<div><h2>Classement</h2><p class="sub">${clsHelp(L)}<br>Clique sur un joueur pour voir son profil.</p></div>${leagueChips()}${boardSw}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}<ol class="board">${items}</ol>${chartCard(L, m)}
