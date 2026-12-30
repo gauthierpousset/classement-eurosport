@@ -887,7 +887,7 @@ function vRegles() {
   <section class="card stack" style="gap:12px"><div class="rule"><div class="k">4. Classement par équipe</div></div>
   ${P('Si ta ligue est organisée en équipes, un <b>classement par équipe</b> s\'ajoute au classement individuel. Le score d\'une équipe, c\'est tout simplement la <b>moyenne des points de ses joueurs</b>, selon le classement affiché (Total, Monde, France ou Pifomètre).')}
   ${P('Une grande équipe n\'a donc aucun avantage sur une petite : seul le niveau moyen compte. Les cotes, elles, restent calculées sur toute la ligue. Les joueurs sans équipe ne comptent pas dans ce classement.')}
-  ${P('Le créateur de la ligue compose les équipes et peut les modifier à tout moment.')}
+  ${P('Chaque joueur choisit ou crée son équipe dans Profil › Mes ligues, jusqu\'à la clôture des pronos. Ensuite les équipes sont scellées : seul le créateur de la ligue peut encore les modifier.')}
   </section><p class="note">Tu peux modifier tes pronos jusqu'au ${closesLabel()} (heure de Paris). Eurosport dévoile un athlète par jour et par classement, du 10e (vers le ${dateOf(10)}) au 1er (le ${dateOf(1)}).</p>${legalNote()}`;
 }
 
@@ -1024,6 +1024,7 @@ function makeSupabaseApi(cfg) {
     deleteTeam: (league, name) => rpc('delete_team', { p_token: token, p_league: league, p_name: name }),
     joinLeague: (code, team) => rpc('join_league', { p_token: token, p_code: code, p_team: team || null }),
     leagueTeams: code => rpc('league_teams', { p_token: token, p_code: code }),
+    setMyTeam: (league, team) => rpc('set_my_team', { p_token: token, p_league: league, p_team: team || null }),
     setMemberTeam: (league, userId, team) => rpc('set_member_team', { p_token: token, p_league: league, p_user: userId, p_team: team || null }),
     renameTeam: (league, oldName, newName) => rpc('rename_team', { p_token: token, p_league: league, p_old: oldName, p_new: newName }),
     leaveLeague: id => rpc('leave_league', { p_token: token, p_league: id }),
@@ -1203,15 +1204,24 @@ function teamSel(l, uid) {
 }
 function teamManage(l) {
   const T = l.teamNames || [];
-  return `<label class="lab">Équipes</label><p class="note" style="margin:0">Championnat par équipe : choisis l'équipe de chaque joueur dans la liste ci-dessus. Il faut au moins deux équipes avec des joueurs pour qu'il apparaisse dans Classement.</p>
+  return `<label class="lab">Équipes</label><p class="note" style="margin:0">Championnat par équipe : les joueurs choisissent eux-mêmes leur équipe jusqu'à la clôture des pronos ; toi, tu peux la modifier à tout moment dans la liste ci-dessus. Il faut au moins deux équipes avec des joueurs pour qu'il apparaisse dans Classement.</p>
     ${T.map((t, i) => `<div class="rowflex"><input class="field" id="tr-${i}" value="${esc(t)}" maxlength="24" style="flex:1" aria-label="Nom de l'équipe ${esc(t)}"><button class="btn ghost small" data-act="teamren" data-id="${esc(l.id)}" data-old="${esc(t)}" data-i="${i}">Renommer</button><button class="link" data-act="teamdel" data-id="${esc(l.id)}" data-old="${esc(t)}">Supprimer</button></div>`).join('')}
     <div class="rowflex"><input class="field" id="tadd-${esc(l.id)}" maxlength="24" placeholder="Nouvelle équipe" style="flex:1" autocomplete="off"><button class="btn small" data-act="teamadd" data-id="${esc(l.id)}">Ajouter</button></div>`;
+}
+function teamMine(l) {   // choix de son équipe par le joueur lui-même, jusqu'à la clôture des pronos
+  const mine = (l.teams || {})[STATE.me] || '', T = l.teamNames || [];
+  if (locked()) return `<p class="note" style="margin:2px 0 10px">Ton équipe : <b>${mine ? esc(mine) : 'aucune'}</b> · les équipes sont scellées depuis la clôture des pronos.</p>`;
+  return `<div class="stack" style="gap:6px;margin:4px 0 12px"><label class="lab" for="mt-${esc(l.id)}">Ton équipe</label>
+    <div class="rowflex"><select class="field" id="mt-${esc(l.id)}" data-myteam="${esc(l.id)}" style="flex:1;min-width:8em" aria-label="Ton équipe"><option value="">Sans équipe</option>${T.map(t => `<option value="${esc(t)}"${mine === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><button class="link" data-act="myteamopen" data-id="${esc(l.id)}">＋ Nouvelle équipe</button></div>
+    ${ui.newTeam === l.id ? `<div class="rowflex"><input class="field" id="mtn-${esc(l.id)}" maxlength="24" placeholder="Nom de ta nouvelle équipe" style="flex:1" autocomplete="off"><button class="btn small" data-act="myteamnew" data-id="${esc(l.id)}">Créer et rejoindre</button></div>` : ''}
+    <p class="note" style="margin:0">${T.length ? 'Choisis une équipe de la ligue ou crée la tienne.' : 'Pas encore d\'équipe dans cette ligue : crée la tienne !'} Tu peux en changer jusqu\'à la clôture des pronos (${closesLabel()}).</p></div>`;
 }
 function leagueRow(l, id, own) {
   const rankTxt = nDays() > 0 ? (() => { const o = ranking(STATE, STATE.n, l); return ` · ${o.order.indexOf(id) + 1}e · ${f1(o.cur.res[id].total)} pts`; })() : '';
   const canManage = own && (l.owner === STATE.me || isAdmin(STATE.me));
   let h = `<div class="lg"><div><b>${esc(l.name)}</b> <span class="tag arch">${STATE.season}</span><div class="note">${l.members.length} joueur${l.members.length > 1 ? 's' : ''}${rankTxt}</div></div>${own ? `<button class="btn ghost small" data-open="${esc(l.id)}">Classement</button>` : ''}
     ${own ? `<div class="rowflex"><span class="code">${esc(l.code)}</span><button class="link" data-act="copy" data-code="${esc(l.code)}">Copier le code</button>${canManage ? `<button class="link" data-act="manage" data-id="${esc(l.id)}">Gérer</button>` : ''}<button class="link" data-act="leave" data-id="${esc(l.id)}">Quitter</button></div>` : ''}</div>`;
+  if (own && id === STATE.me && isCurrentSeason()) h += teamMine(l);
   if (own && canManage && ui.manage === l.id) {
     h += `<div class="stack" style="padding:4px 0 12px"><label class="lab" for="rename-name">Nom de la ligue</label><div class="rowflex"><input class="field" id="rename-name" maxlength="40" value="${esc(l.name)}" style="flex:1"><button class="btn small" data-act="rename" data-id="${esc(l.id)}">Renommer</button></div><p class="note" style="margin:0">Le nom doit être libre : deux ligues ne peuvent pas porter le même nom.</p>
       <label class="lab">Membres</label>${l.members.map(m => `<div class="rowflex" style="justify-content:space-between"><span>${esc(uname(m))}${m === l.owner ? ' <span class="note">(créateur)</span>' : ''}</span>${teamSel(l, m)}${m !== l.owner ? `<button class="link" data-act="rmmember" data-id="${esc(l.id)}" data-uid="${esc(m)}">Retirer</button>` : ''}</div>`).join('')}
@@ -1234,8 +1244,8 @@ function vProfil() {
   if (own && !cur) h += '<p class="note" style="margin:12px 0 0">Pour créer ou rejoindre une ligue, repasse sur la saison en cours.</p>';
   if (own && cur) {
     h += `<div class="rowflex" style="margin-top:12px"><button class="btn small" data-act="joinopen">Rejoindre avec un code</button><button class="btn ghost small" data-act="createopen">Créer une ligue</button></div>`;
-    if (ui.joinOpen) h += `<div class="stack" style="margin-top:12px"><label class="lab" for="join-code">Code de la ligue</label><input class="field" id="join-code" maxlength="8" autocomplete="off" placeholder="Ex. K7P3QX" style="text-transform:uppercase"><label class="lab" for="join-team">Ton équipe</label><input class="field" id="join-team" list="join-teams" maxlength="24" autocomplete="off" placeholder="Ex. Cocard (obligatoire si la ligue a des équipes)"><datalist id="join-teams">${ui.joinTeams.map(t => `<option value="${esc(t)}">`).join('')}</datalist><p class="note" style="margin:0">Choisis une équipe proposée, ou écris-en une nouvelle. Le créateur de la ligue pourra la modifier.</p><button class="btn block" data-act="join">Rejoindre</button><div class="msg ${ui.joinMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.joinMsg.replace(/^!/, ''))}</div></div>`;
-    if (ui.createOpen) h += `<div class="stack" style="margin-top:12px"><p class="note" style="margin:0">Cette ligue jouera la saison <b>${STATE.season}</b>.</p><label class="lab" for="new-name">Nom de la ligue</label><input class="field" id="new-name" maxlength="40" autocomplete="off" placeholder="Ex. Les copains de Max"><label class="lab" for="new-teams">Équipes de la ligue (facultatif)</label><input class="field" id="new-teams" maxlength="120" autocomplete="off" placeholder="Ex. Cocard, Herbain, Pousset"><label class="lab" for="new-team">Ton équipe (facultatif)</label><input class="field" id="new-team" maxlength="24" autocomplete="off" placeholder="Ex. Cocard"><p class="note" style="margin:0">Pour un championnat par équipe, écris les équipes séparées par des virgules : chaque joueur qui rejoindra devra choisir la sienne. Tu pourras tout modifier plus tard dans « Gérer ».</p><button class="btn block" data-act="create">Créer la ligue</button><div class="msg ${ui.createMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.createMsg.replace(/^!/, ''))}</div></div>`;
+    if (ui.joinOpen) h += `<div class="stack" style="margin-top:12px"><label class="lab" for="join-code">Code de la ligue</label><input class="field" id="join-code" maxlength="8" autocomplete="off" placeholder="Ex. K7P3QX" style="text-transform:uppercase"><p class="note" style="margin:0">Une fois dans la ligue, tu pourras choisir ou créer ton équipe.</p><button class="btn block" data-act="join">Rejoindre</button><div class="msg ${ui.joinMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.joinMsg.replace(/^!/, ''))}</div></div>`;
+    if (ui.createOpen) h += `<div class="stack" style="margin-top:12px"><p class="note" style="margin:0">Cette ligue jouera la saison <b>${STATE.season}</b>.</p><label class="lab" for="new-name">Nom de la ligue</label><input class="field" id="new-name" maxlength="40" autocomplete="off" placeholder="Ex. Les copains de Max"><label class="lab" for="new-teams">Équipes de la ligue (facultatif)</label><input class="field" id="new-teams" maxlength="120" autocomplete="off" placeholder="Ex. Cocard, Herbain, Pousset"><label class="lab" for="new-team">Ton équipe (facultatif)</label><input class="field" id="new-team" maxlength="24" autocomplete="off" placeholder="Ex. Cocard"><p class="note" style="margin:0">Facultatif : chaque joueur pourra choisir ou créer lui-même son équipe après avoir rejoint la ligue, jusqu'à la clôture des pronos. Tu peux déjà en proposer en les séparant par des virgules, et tout modifier dans « Gérer ».</p><button class="btn block" data-act="create">Créer la ligue</button><div class="msg ${ui.createMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.createMsg.replace(/^!/, ''))}</div></div>`;
   }
   h += '</section>';
   if (!own) {
@@ -1330,12 +1340,9 @@ function render() {
 
 /* ---------- Événements ---------- */
 function go(v) { if (v === 'gm' && !isAdmin(STATE.me)) v = 'profil'; ui.view = v; if (v !== 'profil') ui.profile = null; render(); window.scrollTo(0, 0); }
-document.addEventListener('input', e => {   // à la saisie du code d'une ligue : propose les équipes qu'elle contient déjà
-  const t = e.target; if (!t || t.id !== 'join-code') return;
-  const code = t.value.trim().toUpperCase(); if (code.length < 6 || !API) return;
-  API.leagueTeams(code).then(list => { ui.joinTeams = Array.isArray(list) ? list : []; const dl = document.getElementById('join-teams'); if (dl) dl.innerHTML = ui.joinTeams.map(x => `<option value="${esc(x)}">`).join(''); }).catch(() => {});
-});
 document.addEventListener('change', e => {
+  const my = e.target.closest && e.target.closest('select[data-myteam]');
+  if (my) { act(() => API.setMyTeam(my.dataset.myteam, my.value), my.value ? 'Équipe enregistrée' : 'Tu es sans équipe'); return; }
   const mt = e.target.closest && e.target.closest('select[data-mteam]');
   if (mt) { act(() => API.setMemberTeam(mt.dataset.mlg, mt.dataset.mteam, mt.value), 'Équipe enregistrée'); return; }
   const ss = e.target.closest && e.target.closest('select[data-seasel]');
@@ -1384,6 +1391,8 @@ document.addEventListener('click', async e => {
   else if (D.open) { STATE.lg = D.open; go('classement'); }
   else if (D.act === 'hl') { const y = window.scrollY; if (ui.hl[D.id]) delete ui.hl[D.id]; else ui.hl[D.id] = true; render(); window.scrollTo(0, y); }
   else if (D.act === 'board') { ui.board = D.b; ui.hl = {}; render(); }
+  else if (D.act === 'myteamopen') { ui.newTeam = ui.newTeam === D.id ? null : D.id; render(); }
+  else if (D.act === 'myteamnew') { const v = (document.getElementById('mtn-' + D.id).value || '').trim(); if (v.length >= 2) { ui.newTeam = null; await act(() => API.setMyTeam(D.id, v), 'Équipe « ' + v + ' » créée'); } else toast('Nom trop court.'); }
   else if (D.act === 'teamadd') { const v = (document.getElementById('tadd-' + D.id).value || '').trim(); if (v.length >= 2) await act(() => API.addTeam(D.id, v), 'Équipe ajoutée'); }
   else if (D.act === 'teamdel') { await act(() => API.deleteTeam(D.id, D.old), 'Équipe supprimée'); }
   else if (D.act === 'teamren') { const v = (document.getElementById('tr-' + D.i).value || '').trim(); if (v && v !== D.old) await act(() => API.renameTeam(D.id, D.old, v), 'Équipe renommée'); }
@@ -1434,7 +1443,7 @@ document.addEventListener('click', async e => {
   else if (D.act === 'createopen') { ui.createOpen = !ui.createOpen; ui.joinOpen = false; ui.createMsg = ''; render(); }
   else if (D.act === 'join') {
     const code = val('join-code').trim().toUpperCase(); if (!code) { ui.joinMsg = '!Saisis le code de la ligue.'; render(); return; }
-    try { const l = await API.joinLeague(code, val('join-team').trim()); ui.joinMsg = 'Bienvenue dans « ' + l.name + ' ».'; STATE.lg = l.id; await refresh(); } catch (err) { ui.joinMsg = '!' + errMsg(err); render(); }
+    try { const l = await API.joinLeague(code); ui.joinMsg = 'Bienvenue dans « ' + l.name + ' ». ' + (locked() ? '' : 'Choisis maintenant ton équipe dans la fiche de la ligue ci-dessus.'); STATE.lg = l.id; await refresh(); } catch (err) { ui.joinMsg = '!' + errMsg(err); render(); }
   }
   else if (D.act === 'create') {
     const name = val('new-name').trim(); if (name.length < 2) { ui.createMsg = '!Donne un nom à ta ligue.'; render(); return; }
