@@ -728,7 +728,7 @@ function chartCard(L, m, teamMode) {
   const Ps = []; for (let k = 0; k <= n; k++) Ps.push(sOf(k).P);
   const starK = i => { for (let k = 1; k <= n; k++) if (Ps[k].france >= i && Ps[k].monde >= i) return k; return 0; };
   const st = k => sOf(k).nn;
-  const comp = r => m === 'total' ? [r.total, r.total - r.sniper.acq, r.sniper.acq] : [mval(r, m)];   // [valeur affichée] ou, pour le total : [total, points des athlètes, points du Pifomètre]
+  const comp = r => m === 'total' ? [r.total, r.monde + r.france, r.sniper.acq, r.champion + r.looser] : [mval(r, m)];   // [valeur affichée] ou, pour le total : [total, points de placement des athlètes, points du Pifomètre, bonus champion + malus looser]
   const valsAt = k => {
     const S = sOf(k), r0 = compute(STATE, S.nn, L).res;
     if (!S.part) return ps.map(id => comp(r0[id]));
@@ -742,7 +742,7 @@ function chartCard(L, m, teamMode) {
     });
   };
   const ps = L.members, TL = teamsOf(L);
-  const series = teamMode ? TL.map((t, i) => ({ id: t.name, name: t.name, color: PAL[i % PAL.length], v: [], va: [], vp: [], ids: t.ids })) : ps.map(id => ({ id, name: uname(id), color: colorOf(id), v: [], va: [], vp: [] }));
+  const series = teamMode ? TL.map((t, i) => ({ id: t.name, name: t.name, color: PAL[i % PAL.length], v: [], va: [], vp: [], vb: [], ids: t.ids })) : ps.map(id => ({ id, name: uname(id), color: colorOf(id), v: [], va: [], vp: [], vb: [] }));
   Object.keys(ui.hl).forEach(id => { if (!series.some(s => s.id === id)) delete ui.hl[id]; });
   const hasHl = series.some(s => ui.hl[s.id]), isSel = s => !hasHl || !!ui.hl[s.id];
   const selIds = series.filter(s => ui.hl[s.id]).map(s => s.id), ord = teamMode ? [] : ranking(STATE, STATE.n, L, m).order, top3 = ord.slice(0, 3), flop3 = ord.slice(-3), G = teamMode ? [] : loadGroups();
@@ -756,7 +756,7 @@ function chartCard(L, m, teamMode) {
   const gbar = teamMode ? '' : ui.grpNew
     ? `<div class="gbar"><input id="grpname" maxlength="20" placeholder="Nom du groupe (ex. La famille)" aria-label="Nom du groupe"><button data-act="grpsave">Enregistrer</button><button data-act="grpcancel">Annuler</button></div>`
     : `<div class="gbar"><select data-hlsel aria-label="Joueurs à mettre en avant">${preset.map(([v, l]) => `<option value="${esc(v)}"${cv === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}${G.map((g, i) => `<option value="g${i}"${cv === 'g' + i ? ' selected' : ''}>${esc(g.n)}</option>`).join('')}${cv === 'custom' ? `<option value="custom" selected>Ma sélection (${selIds.length})</option>` : ''}</select>${cv === 'custom' ? '<button data-act="grpnew">＋ Groupe</button>' : ''}${/^g\d+$/.test(cv) ? '<button data-act="grpdel" aria-label="Supprimer ce groupe">Supprimer</button>' : ''}</div>`;
-  for (let k = 0; k <= n; k++) { const vv = valsAt(k); series.forEach((s, i) => { const g = c => teamMode ? s.ids.reduce((z, id) => z + vv[ps.indexOf(id)][c], 0) / s.ids.length : vv[i][c]; s.v.push(g(0)); if (m === 'total') { s.va.push(g(1)); s.vp.push(g(2)); } }); }
+  for (let k = 0; k <= n; k++) { const vv = valsAt(k); series.forEach((s, i) => { const g = c => teamMode ? s.ids.reduce((z, id) => z + vv[ps.indexOf(id)][c], 0) / s.ids.length : vv[i][c]; s.v.push(g(0)); if (m === 'total') { s.va.push(g(1)); s.vp.push(g(2)); s.vb.push(g(3)); } }); }
   const vis = series.filter(isSel), all = series.flatMap(s => s.v), hi = Math.max(...all, 0), lo = Math.min(...all, 0);
   const rawStep = (hi - lo || 1) / 4, pw = Math.pow(10, Math.floor(Math.log10(rawStep))), fr = rawStep / pw;
   const tStep = (fr <= 1 ? 1 : fr <= 2 ? 2 : fr <= 2.5 ? 2.5 : fr <= 5 ? 5 : 10) * pw;   // échelle ajustée à tous les joueurs et toutes les étapes (indépendante de la sélection) : le meilleur occupe toute la hauteur
@@ -789,13 +789,13 @@ function chartCard(L, m, teamMode) {
   }
   const aria = `Progression du score « ${label} » par athlète révélé. ` + series.map(s => `${s.name} : ${f1(s.v[n])} points après ${n} athlètes`).join(' ; ');
   
-  return `<section class="card"><h3>Progression · ${label}${teamMode ? ' · moyenne par joueur' : ''}</h3><p class="sub" style="margin:2px 0 8px">Points après chaque athlète dévoilé (France puis Monde, du 10e au 1er). ${m === 'total' ? 'Pour chaque étape, la colonne « Monde » ou « France » (selon l\'athlète dévoilé) donne les points de l\'athlète, et « Pifo. » l\'évolution du Pifomètre.' : m === 'sniper' ? 'La colonne « Pifo. » montre l\'évolution du Pifomètre à chaque étape.' : 'La colonne « ' + label + ' » montre ce que l\'athlète dévoilé a rapporté.'} Touche le graphique, une étoile ou une flèche pour changer d'étape.</p>
+  return `<section class="card"><h3>Progression · ${label}${teamMode ? ' · moyenne par joueur' : ''}</h3><p class="sub" style="margin:2px 0 8px">Points après chaque athlète dévoilé (France puis Monde, du 10e au 1er). ${m === 'total' ? 'Pour chaque étape, la colonne « Monde » ou « France » (selon l\'athlète dévoilé) donne les points de placement de l\'athlète, « Pifo. » l\'évolution du Pifomètre et « Bonus » (affichée seulement aux étapes concernées) les bonus champion ou malus looser tombés à cette étape.' : m === 'sniper' ? 'La colonne « Pifo. » montre l\'évolution du Pifomètre à chaque étape.' : 'La colonne « ' + label + ' » montre ce que l\'athlète dévoilé a rapporté.'} Touche le graphique, une étoile ou une flèche pour changer d'étape.</p>
     ${gbar}
     <div class="chartwrap"><svg id="chart" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${esc(aria)}" tabindex="0">${g}${lines}${dots}${labels}<line id="xh" y1="${mt}" y2="${Ht - mb}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="3 3" style="display:none"/></svg></div>
     <div class="steps" role="group" aria-label="Choisir l'étape : un athlète dévoilé à la fois"><button class="arr" data-step="-1" aria-label="Athlète précédent">◀</button><div class="stepbtns">${[...Array(10)].map((_, i) => { const kk = starK(i + 1); return `<button data-k="${kk}" aria-label="${11 - (i + 1)}e place : ${kk ? 'étape ' + kk : 'pas encore dévoilée'}" aria-pressed="false"${kk ? '' : ' disabled'}><span class="st">★</span><small>${10 - i}</small></button>`; }).join('')}</div><button class="arr" data-step="1" aria-label="Athlète suivant">▶</button></div>
     <div id="tip" class="tip" aria-live="polite"></div>
     ${teamMode ? '' : '<p class="note" style="margin:8px 0 0">Pour créer un groupe : touche les joueurs à suivre dans le tableau, puis « ＋ Groupe » (au-dessus du graphique) et donne-lui un nom. Il sera ensuite dans le menu.</p>'}
-    <table class="pt"><thead><tr><th>${teamMode ? 'Touche une équipe pour la suivre' : 'Touche un joueur pour le suivre'}</th><th id="pth">Pts</th>${m === 'total' ? '<th id="pth2">Athlète</th><th>Pifo.</th>' : '<th>' + (m === 'sniper' ? 'Pifo.' : label) + '</th>'}</tr></thead><tbody id="ptb"></tbody></table></section>`;
+    <table class="pt"><thead><tr><th>${teamMode ? 'Touche une équipe pour la suivre' : 'Touche un joueur pour le suivre'}</th><th id="pth">Pts</th>${m === 'total' ? '<th id="pth2">Athlète</th><th>Pifo.</th><th id="pth3">Bonus</th>' : '<th>' + (m === 'sniper' ? 'Pifo.' : label) + '</th>'}</tr></thead><tbody id="ptb"></tbody></table></section>`;
 }
 function bindChart() {
   const svg = document.getElementById('chart'); if (!svg || !CH) return;
@@ -816,11 +816,12 @@ function bindChart() {
     document.getElementById('pth').textContent = 'Pts';
     const h2 = document.getElementById('pth2'); if (h2) h2.textContent = e ? e.cl : 'Athlète';   // « Monde » ou « France » selon l'athlète de l'étape
     const split = CH.series[0] && CH.series[0].va.length > 0, dl = (a, i) => k ? a[k] - a[k - 1] : 0, fd = d => k && Math.abs(d) >= 0.05 ? (d > 0 ? '+' : '−') + f1(Math.abs(d)) : '·';
-    CH.series.map(s => ({ s, v: s.v[k], d: dl(s.v, k), da: split ? dl(s.va, k) : 0, dp: split ? dl(s.vp, k) : 0 })).sort((a, b) => b.v - a.v).forEach(o => {
+    const hasB = split && !!k && CH.series.some(s => Math.abs(dl(s.vb, k)) >= 0.05), h3 = document.getElementById('pth3'); if (h3) h3.style.display = hasB ? '' : 'none';   // colonne « Bonus » : seulement aux étapes où un bonus ou un malus tombe
+    CH.series.map(s => ({ s, v: s.v[k], d: dl(s.v, k), da: split ? dl(s.va, k) : 0, dp: split ? dl(s.vp, k) : 0, db: split ? dl(s.vb, k) : 0 })).sort((a, b) => b.v - a.v).forEach(o => {
       const on = ui.hl[o.s.id], tr = mk('tr', CH.hasHl ? (on ? 'on' : 'dim') : ''), td = mk('td'), bt = mk('button', 'pl'), key = mk('i');
       key.style.borderColor = o.s.color; bt.type = 'button'; bt.dataset.act = 'hl'; bt.dataset.id = o.s.id; bt.setAttribute('aria-pressed', String(!!on));
       bt.appendChild(key); bt.appendChild(mk('span', '', o.s.name)); td.appendChild(bt); tr.appendChild(td);
-      tr.appendChild(mk('td', 'v', f1(o.v))); if (split) { tr.appendChild(mk('td', 'd', fd(o.da))); tr.appendChild(mk('td', 'd', fd(o.dp))); } else tr.appendChild(mk('td', 'd', fd(o.d))); tb.appendChild(tr);
+      tr.appendChild(mk('td', 'v', f1(o.v))); if (split) { tr.appendChild(mk('td', 'd', fd(o.da))); tr.appendChild(mk('td', 'd', fd(o.dp))); if (hasB) tr.appendChild(mk('td', 'd', fd(o.db))); } else tr.appendChild(mk('td', 'd', fd(o.d))); tb.appendChild(tr);
     });
   };
   const at = e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CH.Wd; show(Math.round((x - CH.ml) / ((CH.Wd - CH.ml - CH.mr) / CH.TOT))); };
