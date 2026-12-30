@@ -532,17 +532,26 @@ function ownPicksRows() {
   });
   return rows;
 }
-/* Tous les joueurs (gamemaster, après la clôture) : un athlète par ligne, avec les ligues du joueur */
+/* Tous les joueurs (gamemaster, après la clôture) : un athlète par ligne, avec les ligues du joueur, la place réelle Eurosport si l'athlète est déjà publié,
+   puis, sous un saut de ligne, la liste des athlètes publiés par Eurosport (ex aequo compris) */
 function allPicksRows() {
-  const rows = [['Joueur', 'Ligues', 'Classement', 'Place', 'Athlète']];
+  const real = {};   // athlète (orthographe rapprochée) -> place Eurosport publiée
+  CLS.forEach(([c]) => { real[c] = {}; (STATE.actual[c] || []).forEach((n, i) => { const k = n && keyOf(STATE, n); if (k) real[c][k] = i < 10 ? i + 1 : (i - 9) + ' (ex aequo)'; }); });
+  const rows = [['Joueur', 'Ligues', 'Classement', 'Place pronostiquée', 'Athlète', 'Place Eurosport']];
   STATE.users.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr')).forEach(u => {
     const lg = leaguesOf(u.id).map(l => l.name).join(' / ');
-    CLS.forEach(([c, label]) => (STATE.picks[u.id] ? STATE.picks[u.id][c] : []).forEach((n, i) => { if (n) rows.push([u.name, lg, label, i + 1, n]); }));
+    CLS.forEach(([c, label]) => (STATE.picks[u.id] ? STATE.picks[u.id][c] : []).forEach((n, i) => { if (n) rows.push([u.name, lg, label, i + 1, n, real[c][keyOf(STATE, n)] || '']); }));
+  });
+  rows.push([], ['Athlètes publiés par Eurosport'], ['Classement', 'Place', 'Athlète']);
+  CLS.forEach(([c, label]) => {
+    const A = STATE.actual[c] || [], list = [];
+    for (let i = 0; i < 20; i++) if (String(A[i] || '').trim()) list.push([label, i < 10 ? i + 1 : (i - 9) + ' (ex aequo)', A[i], i < 10 ? i + 1 : i - 9, i < 10 ? 0 : 1]);
+    list.sort((x, y) => x[3] - y[3] || x[4] - y[4]).forEach(r => rows.push(r.slice(0, 3)));
   });
   return rows;
 }
 const exportOwn = () => { downloadText('pronos_' + fileSlug(user(STATE.me).name) + '.csv', csvText(ownPicksRows())); toast('Fichier téléchargé'); };
-const exportAll = () => { downloadText('pronos_tous_les_joueurs.csv', csvText(allPicksRows())); toast('Fichier téléchargé'); };
+const exportAll = () => { downloadText('pronos_et_resultats.csv', csvText(allPicksRows())); toast('Fichier téléchargé'); };
 
 /* --- tableau des pronos avec résultats --- */
 function tableFor(c, label, p, d) {
@@ -1267,7 +1276,7 @@ function vGm() {
   <div><h3>Athlètes publiés par Eurosport</h3><p class="sub" style="margin:4px 0 0">Saisis le nom, puis clique sur « Valider la publication » : tu dois d'abord valider les rapprochements avec les pronos des joueurs (nom de famille seul, accent, faute). Ordre : le 10e en premier, le 1er le 31 décembre.</p></div>${col(CLS[0])}${col(CLS[1])}
   <div><h3>Joueurs et rôles</h3><p class="sub" style="margin:4px 0 0">Tu peux nommer ou retirer un gamemaster, et donner un nouveau code à un joueur qui a oublié le sien. Il reste toujours au moins un gamemaster. Les gamemasters sont en haut de la liste.</p></div><section class="card stack">${people}</section>
   ${seasonCard()}
-  <div><h3>Sauvegarde des pronos</h3><p class="sub" style="margin:4px 0 0">Un fichier avec les pronos de tous les joueurs, à garder de côté en cas de pépin. Disponible après la clôture, quand les gamemasters peuvent voir les pronos.</p></div>${clo ? '<div><button class="btn gold block" data-act="dl-all">Télécharger les pronos de tous les joueurs (CSV)</button></div>' : `<section class="card"><p class="note" style="margin:0">Disponible après la clôture (${closesLabel()}).</p></section>`}`;
+  <div><h3>Sauvegarde des pronos</h3><p class="sub" style="margin:4px 0 0">Un fichier avec les pronos de tous les joueurs et les athlètes déjà publiés par Eurosport, à garder de côté en cas de pépin ou à ouvrir dans Excel. Disponible après la clôture, quand les gamemasters peuvent voir les pronos.</p></div>${clo ? '<div><button class="btn gold block" data-act="dl-all">Télécharger les pronos et les résultats (CSV)</button></div>' : `<section class="card"><p class="note" style="margin:0">Disponible après la clôture (${closesLabel()}).</p></section>`}`;
 }
 
 /* Ouverture de la saison suivante : clôture le 19 décembre à 23 h 59, marge si Eurosport avance son calendrier */
