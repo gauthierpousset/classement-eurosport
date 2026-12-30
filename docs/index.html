@@ -261,7 +261,9 @@ a.link{color:var(--gold)}
 const SPORTS = {
   foot: ['⚽', 'Football'], tennis: ['🎾', 'Tennis'], basket: ['🏀', 'Basket'], rugby: ['🏉', 'Rugby'], athle: ['🏃', 'Athlétisme'],
   nat: ['🏊', 'Natation'], velo: ['🚴', 'Cyclisme'], auto: ['🏎️', 'Sport mécanique'], ski: ['⛷️', 'Ski'], nordic: ['🎿', 'Biathlon, ski nordique'],
-  judo: ['🥋', 'Judo'], tt: ['🏓', 'Tennis de table'], voile: ['⛵', 'Voile'], gym: ['🤸', 'Gymnastique'], golf: ['⛳', 'Golf'], other: ['🏅', 'Autre sport']
+  judo: ['🥋', 'Judo'], tt: ['🏓', 'Tennis de table'], voile: ['⛵', 'Voile'], gym: ['🤸', 'Gymnastique'], golf: ['⛳', 'Golf'],
+  combat: ['🥊', 'Boxe, MMA, lutte, taekwondo'], patin: ['⛸️', 'Patinage'], tri: ['🎽', 'Triathlon'], eau: ['🏄', 'Surf, canoë, ski nautique'], bad: ['🏸', 'Badminton'],
+  escrime: ['🤺', 'Escrime, tir'], volley: ['🏐', 'Volley-ball'], us: ['🏈', 'Football US, baseball, cricket'], darts: ['🎯', 'Fléchettes'], grimpe: ['🧗', 'Escalade'], other: ['🏅', 'Autre sport']
 };
 const ATHLETES = [
   ["Tadej Pogačar", "velo"], ["Armand Duplantis", "athle"], ["Carlos Alcaraz", "tennis"], ["Jannik Sinner", "tennis"], ["Léon Marchand", "nat"], ["Novak Djokovic", "tennis"],
@@ -269,7 +271,7 @@ const ATHLETES = [
   ["Lionel Messi", "foot"], ["Stephen Curry", "basket"], ["Nikola Jokić", "basket"], ["Victor Wembanyama", "basket"], ["Teddy Riner", "judo"], ["Antoine Dupont", "rugby"],
   ["Marc Márquez", "auto"], ["Summer McIntosh", "nat"], ["Melissa Jefferson-Wooden", "athle"], ["Pauline Ferrand-Prévot", "velo"], ["Jimmy Gressier", "athle"], ["Félix Lebrun", "tt"],
   ["Julia Simon", "nordic"], ["Louis Bielle-Biarrey", "rugby"], ["Maxime Grousset", "nat"], ["Charlie Dalin", "voile"], ["Sébastien Ogier", "auto"], ["Mikaela Shiffrin", "ski"],
-  ["Faith Kipyegon", "athle"], ["Noah Lyles", "athle"], ["Marco Odermatt", "ski"], ["Johannes Thingnes Bø", "nordic"], ["Cassandre Beaugrand", "other"], ["Clarisse Agbégnénou", "judo"],
+  ["Faith Kipyegon", "athle"], ["Noah Lyles", "athle"], ["Marco Odermatt", "ski"], ["Johannes Thingnes Bø", "nordic"], ["Cassandre Beaugrand", "tri"], ["Clarisse Agbégnénou", "judo"],
   ["Perrine Laffont", "ski"], ["Lamine Yamal", "foot"], ["Aitana Bonmatí", "foot"], ["Iga Świątek", "tennis"], ["Aryna Sabalenka", "tennis"], ["Coco Gauff", "tennis"],
   ["Remco Evenepoel", "velo"], ["Jonas Vingegaard", "velo"], ["Harrie Lavreysen", "velo"], ["Lewis Hamilton", "auto"], ["Lando Norris", "auto"], ["Rory McIlroy", "golf"],
   ["Scottie Scheffler", "golf"], ["Eliud Kipchoge", "athle"],
@@ -434,7 +436,7 @@ function leagueFor(id) {
   return mine.find(l => l.id === STATE.lg) || mine[0] || { id: 'solo', name: 'Sans ligue', members: [id], solo: true };
 }
 const cn = s => keyOf(STATE, s);
-const sportOf = name => STATE.sports[cn(name)] || STATE.sports[norm(name)] || 'other';
+const sportOf = name => { const k = STATE.sports[cn(name)] || STATE.sports[norm(name)]; return SPORTS[k] ? k : 'other'; };
 const sp = name => { const s = SPORTS[sportOf(name)] || SPORTS.other; return `<span class="sp" title="${esc(s[1])}">${s[0]}</span>`; };
 const nDays = () => Math.max(STATE.n.monde, STATE.n.france);
 const dayState = k => ({ monde: Math.min(k, STATE.n.monde), france: Math.min(k, STATE.n.france) });
