@@ -152,6 +152,13 @@ label.lab{display:block;font-size:.72rem;font-weight:600;letter-spacing:.08em;te
 .bar{position:relative;height:14px;border-radius:7px;background:var(--bg);border:1px solid var(--line);margin:12px 0 6px;overflow:hidden}
 .bar i{position:absolute;left:0;top:0;bottom:0;display:block}
 .bar .pot{background:rgba(226,185,78,.25)} .bar .proj{background:rgba(226,185,78,.6)} .bar .acq{background:var(--gold)}
+.gauge{max-width:420px;margin:8px auto 4px}.gauge svg{display:block;width:100%;height:auto;overflow:visible}
+.gauge path{fill:none;stroke-width:17}.gauge .trk{stroke:var(--bg);stroke-width:19}.gauge .g-acq{stroke:var(--gold)}.gauge .g-pot{stroke:#8C763E}.gauge .g-lost{stroke:#B5424B}
+.gauge .tk{stroke:var(--muted);stroke-width:1;opacity:.7}.gauge .tk2{stroke-width:.6;opacity:.55}.gauge .gt{font-size:8px;fill:var(--muted);text-anchor:middle}
+.gauge .plate{fill:var(--bg2);stroke:var(--line);stroke-width:1}.gauge .face{fill:var(--bg);stroke:var(--line);stroke-width:.8}.gauge .sv{font-family:var(--display);font-size:7.5px;fill:var(--text);text-anchor:middle}.gauge .sl{font-size:3.8px;fill:var(--muted);text-anchor:middle;letter-spacing:.06em;text-transform:uppercase;font-weight:600}.gauge .nd path{stroke:var(--bg);stroke-width:.5;stroke-linejoin:round}.gauge .nd.cap path{fill:#B5424B}.gauge .nd.now path{fill:var(--gold)}.gauge .hub{fill:var(--muted);stroke:var(--bg);stroke-width:.7}.gauge .hub2{fill:var(--surface2)}
+.gvals{position:relative;height:3.3rem;margin-top:6px}.gvals>div{position:absolute;top:0;width:30%;transform:translateX(-50%);text-align:center}.gvals b{display:block;font-family:var(--display);font-size:1.45rem;line-height:1.05;white-space:nowrap}.gvals span{display:block;font-size:.64rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.gvals .sw{display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:50%;margin-right:6px;transform:translateY(-1px);background:var(--gold)}.gvals .sw.pot{background:#8C763E}.gvals .sw.lost{background:#B5424B}
+@media (prefers-reduced-motion:no-preference){.gauge .nd{transition:transform .6s ease}}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:.86rem}
@@ -661,6 +668,33 @@ function anaCard(L, d) {
   <div>${rows}${outRow}</div><p class="note" style="margin:0">Points = placement × cote${any ? '' : ' : ils s\'afficheront dès que l\'athlète sera dévoilé'}. La cote dépend uniquement des pronos de cette ligue.</p></section>`;
   return h;
 }
+/* compteur du Pifomètre, façon cadran de sport : grand demi-cercle (acquis plein + à gagner clair + perdu rouge, sur SNIPER points) et deux petits cadrans, couverture et précision, sur 100 %.
+   Aiguille or = ce que tu as ; aiguille rouge = plafond encore atteignable (il baisse à chaque athlète raté). */
+function gauge(j) {
+  const R = 92, C = 124, Y = 128, GOLD = 'g-acq', POT = 'g-pot', LOST = 'g-lost';
+  const pt = (f, r = R, cx = C, cy = Y) => { const a = Math.PI * (1 - f); return [cx + r * Math.cos(a), cy - r * Math.sin(a)].map(v => v.toFixed(2)); };
+  const arc = (a, b, cls, r = R, cx = C, cy = Y, w = '') => { if (b - a < 0.002) return ''; const [x0, y0] = pt(a, r, cx, cy), [x1, y1] = pt(b, r, cx, cy); return `<path class="${cls}"${w} d="M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}"/>`; };
+  const cl = (x, m) => Math.max(0, Math.min(1, x / m));
+  const needle = (f, cls, len, cx = C, cy = Y, w = 2.6) => `<g class="nd ${cls}" style="transform-origin:${cx}px ${cy}px;transform:rotate(${(180 * f).toFixed(1)}deg)"><path d="M${cx - len} ${cy} L${cx} ${cy - w} L${cx} ${cy + w} Z"/></g>`;
+  const fa = cl(j.acq, SNIPER), fp = Math.min(1, fa + cl(j.pot, SNIPER));
+  const ticks = [0, 10, 20, 30, 40].map(v => { const f = v / SNIPER, [x0, y0] = pt(f, R - 9), [x1, y1] = pt(f, R + 10), [tx, ty] = pt(f, R + 19); return `<line class="tk" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/><text x="${tx}" y="${(+ty + 3).toFixed(2)}" class="gt">${v}</text>`; }).join('');
+  const ticks2 = [5, 15, 25, 35].map(v => { const f = v / SNIPER, [x0, y0] = pt(f, R + 2), [x1, y1] = pt(f, R + 10); return `<line class="tk tk2" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/>`; }).join('');
+  // petit cadran rond (270°, comme un compteur de course), placé dans le grand : aiguille or = valeur actuelle, aiguille rouge = meilleur cas
+  const sp = (f, r, cx, cy) => { const a = (225 - 270 * f) * Math.PI / 180; return [cx + r * Math.cos(a), cy - r * Math.sin(a)].map(v => v.toFixed(2)); };
+  const sarc = (a, b, cls, r, cx, cy, w) => { if (b - a < 0.002) return ''; const [x0, y0] = sp(a, r, cx, cy), [x1, y1] = sp(b, r, cx, cy); return `<path class="${cls}" style="stroke-width:${w}" d="M${x0} ${y0} A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${x1} ${y1}"/>`; };
+  const sneedle = (f, cls, len, cx, cy) => `<g class="nd ${cls}" style="transform-origin:${cx}px ${cy}px;transform:rotate(${(270 * f - 45).toFixed(1)}deg)"><path d="M${cx - len} ${cy} L${cx} ${cy - 1.5} L${cx} ${cy + 1.5} Z"/></g>`;
+  const sub = (cx, cy, o, label) => { const n = cl(o.now, 100), m = Math.max(n, cl(o.max, 100)), r = 17;
+    const stk = Array.from({ length: 11 }, (_, i) => { const f = i / 10, big = i % 5 === 0, [x0, y0] = sp(f, r + (big ? -0.5 : 0.8), cx, cy), [x1, y1] = sp(f, r + 2.5, cx, cy); return `<line class="tk tk2" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/>`; }).join('');
+    return `<g><circle class="face" cx="${cx}" cy="${cy}" r="26.5"/>${sarc(0, 1, 'trk', r, cx, cy, 7)}${sarc(0, n, GOLD, r, cx, cy, 5)}${sarc(n, m, POT, r, cx, cy, 5)}${sarc(m, 1, LOST, r, cx, cy, 5)}${stk}${sneedle(m, 'cap', r + 1, cx, cy)}${sneedle(n, 'now', r + 1, cx, cy)}<circle class="hub" cx="${cx}" cy="${cy}" r="3.2"/><circle class="hub2" cx="${cx}" cy="${cy}" r="1.1"/><text x="${cx}" y="${cy + 14.5}" class="sv">${Math.round(o.now)} %</text><text x="${cx}" y="${cy + 20.5}" class="sl">${label}</text></g>`; };
+  const plate = `<path class="plate" d="M1 128 A123 123 0 0 1 247 128 V142 Q247 154 235 154 H13 Q1 154 1 142 Z"/>`;
+  // étiquettes sous le compteur, centrées sous leur zone, écartées si elles se chevauchent
+  const mid = [[0, fa], [fa, fp], [fp, 1]].map(([x, y]) => (C - R * Math.cos(Math.PI * (x + y) / 2)) / 248), W = 0.28, pos = mid.map(x => Math.min(1 - W / 2, Math.max(W / 2, x)));
+  for (let i = 1; i < 3; i++) pos[i] = Math.max(pos[i], pos[i - 1] + W + 0.01);
+  if (pos[2] > 1 - W / 2) { pos[2] = 1 - W / 2; pos[1] = Math.min(pos[1], pos[2] - W - 0.01); pos[0] = Math.min(pos[0], pos[1] - W - 0.01); }
+  const val = (i, cls, v, l) => `<div style="left:${(pos[i] * 100).toFixed(1)}%"><b class="num"><i class="sw ${cls}"></i>${f1(v)}</b><span>${l}</span></div>`;
+  return `<div class="gauge" role="img" aria-label="Pifomètre : ${f1(j.acq)} points acquis, ${f1(j.pot)} à gagner, ${f1(j.lost)} perdus, sur ${SNIPER}. Couverture ${Math.round(j.couv.now)} %, précision ${Math.round(j.prec.now)} %."><svg viewBox="0 0 248 156" aria-hidden="true">${plate}<path class="trk" d="M${C - R} ${Y} A${R} ${R} 0 0 1 ${C + R} ${Y}"/>${sub(C - 32, Y - 38, j.couv, 'Couverture')}${sub(C + 32, Y - 38, j.prec, 'Précision')}${arc(0, fa, GOLD)}${arc(fa, fp, POT)}${arc(fp, 1, LOST)}${ticks}${ticks2}${needle(fp, 'cap', R - 1, C, Y, 3)}${needle(fa, 'now', R - 1, C, Y, 3)}<circle class="hub" cx="${C}" cy="${Y}" r="7"/><circle class="hub2" cx="${C}" cy="${Y}" r="2.8"/></svg>
+  <div class="gvals">${val(0, 'acq', j.acq, 'Acquis')}${val(1, 'pot', j.pot, 'À gagner')}${val(2, 'lost', j.lost, 'Perdu')}</div></div>`;
+}
 function sniperCard(j, own = true) {
   const pc = x => Math.min(100, x / SNIPER * 100).toFixed(1), s = j.stats, ton = own ? 'ton' : 'son';
   const pct = x => Math.round(x) + ' %';
@@ -668,11 +702,8 @@ function sniperCard(j, own = true) {
   const gp = x => x == null ? '—' : f1(x) + (x >= 2 ? ' rangs' : ' rang');
   const rowGap = (l, o) => `<tr><th>${l}</th><td>${gp(o.now)}</td><td>${gp(o.max)}</td></tr>`;
   const met = (v, l) => `<div class="tile"><b class="num">${v}<small> / ${s.revealed}</small></b><span>${l}</span></div>`;
-  return `<section class="card"><h3>Pifomètre</h3><p class="sub">${own ? 'Ton' : 'Son'} nez en un chiffre : as-${own ? 'tu' : 'il'} déniché les bons athlètes, et au bon endroit ? Monde et France réunis, de 0 à ${SNIPER} pts.</p>
-  <div class="tiles"><div class="tile hl"><span>Acquis</span><b class="num">${f1(j.acq)}</b></div><div class="tile"><span>À gagner</span><b class="num">${f1(j.pot)}</b></div><div class="tile"><span>Perdu</span><b class="num">${f1(j.lost)}</b></div></div>
-  <div class="bar" role="img" aria-label="Pifomètre : points acquis, à gagner et perdus"><i class="pot" style="width:${pc(j.acq + j.pot)}%"></i><i class="acq" style="width:${pc(j.acq)}%"></i></div>
-  <div class="legend"><span><b>Acquis</b> : points obtenus sur les athlètes déjà dévoilés.</span><span><b>À gagner</b> : points encore atteignables avec les athlètes de ${ton} Top 10 pas encore dévoilés.</span><span><b>Perdu</b> : points définitivement hors d'atteinte.</span></div>
-  <table class="sn"><thead><tr><th></th><th>Actuelle</th><th>Meilleur cas</th></tr></thead><tbody>${row('Couverture', j.couv)}${rowGap('Écart moyen de rang', j.gap)}</tbody></table>
+  return `<section class="card"><h3>Pifomètre : ${own ? 'ton' : 'son'} pif au compteur</h3>
+  ${gauge(j)}
   <h4 class="sn-h">Détail</h4>
   <div class="tiles four">${met(s.found, 'trouvés')}${met(s.exact, 'à la bonne place')}${met(s.near, 'à 1 rang')}${met(s.found - s.exact - s.near, 'plus loin')}</div>
   <p class="note">Base : ${s.revealed} athlètes dévoilés (Monde et France).</p></section>`;
