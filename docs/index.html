@@ -674,6 +674,7 @@ function gauge(j) {
   const R = 92, C = 124, Y = 128, GOLD = 'g-acq', POT = 'g-pot', LOST = 'g-lost';
   const pt = (f, r = R, cx = C, cy = Y) => { const a = Math.PI * (1 - f); return [cx + r * Math.cos(a), cy - r * Math.sin(a)].map(v => v.toFixed(2)); };
   const arc = (a, b, cls, r = R, cx = C, cy = Y, w = '') => { if (b - a < 0.002) return ''; const [x0, y0] = pt(a, r, cx, cy), [x1, y1] = pt(b, r, cx, cy); return `<path class="${cls}"${w} d="M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}"/>`; };
+  const OFF = (R - 8.5) / (1 + Math.SQRT2); // centre du cercle inscrit dans chaque quart de l'espace intérieur : marges égales avec l'axe, la base et la bande
   const cl = (x, m) => Math.max(0, Math.min(1, x / m));
   const needle = (f, cls, len, cx = C, cy = Y, w = 2.6) => `<g class="nd ${cls}" style="transform-origin:${cx}px ${cy}px;transform:rotate(${(180 * f).toFixed(1)}deg)"><path d="M${cx - len} ${cy} L${cx} ${cy - w} L${cx} ${cy + w} Z"/></g>`;
   const fa = cl(j.acq, SNIPER), fp = Math.min(1, fa + cl(j.pot, SNIPER));
@@ -692,7 +693,7 @@ function gauge(j) {
   for (let i = 1; i < 3; i++) pos[i] = Math.max(pos[i], pos[i - 1] + W + 0.01);
   if (pos[2] > 1 - W / 2) { pos[2] = 1 - W / 2; pos[1] = Math.min(pos[1], pos[2] - W - 0.01); pos[0] = Math.min(pos[0], pos[1] - W - 0.01); }
   const val = (i, cls, v, l) => `<div style="left:${(pos[i] * 100).toFixed(1)}%"><b class="num"><i class="sw ${cls}"></i>${f1(v)}</b><span>${l}</span></div>`;
-  return `<div class="gauge" role="img" aria-label="Pifomètre : ${f1(j.acq)} points acquis, ${f1(j.pot)} à gagner, ${f1(j.lost)} perdus, sur ${SNIPER}. Couverture ${Math.round(j.couv.now)} %, précision ${Math.round(j.prec.now)} %."><svg viewBox="0 0 248 156" aria-hidden="true">${plate}<path class="trk" d="M${C - R} ${Y} A${R} ${R} 0 0 1 ${C + R} ${Y}"/>${sub(C - 32, Y - 38, j.couv, 'Couverture')}${sub(C + 32, Y - 38, j.prec, 'Précision')}${arc(0, fa, GOLD)}${arc(fa, fp, POT)}${arc(fp, 1, LOST)}${ticks}${ticks2}${needle(fp, 'cap', R - 1, C, Y, 3)}${needle(fa, 'now', R - 1, C, Y, 3)}<circle class="hub" cx="${C}" cy="${Y}" r="7"/><circle class="hub2" cx="${C}" cy="${Y}" r="2.8"/></svg>
+  return `<div class="gauge" role="img" aria-label="Pifomètre : ${f1(j.acq)} points acquis, ${f1(j.pot)} à gagner, ${f1(j.lost)} perdus, sur ${SNIPER}. Couverture ${Math.round(j.couv.now)} %, précision ${Math.round(j.prec.now)} %."><svg viewBox="0 0 248 156" aria-hidden="true">${plate}<path class="trk" d="M${C - R} ${Y} A${R} ${R} 0 0 1 ${C + R} ${Y}"/>${sub(C - OFF, Y - OFF, j.couv, 'Couverture')}${sub(C + OFF, Y - OFF, j.prec, 'Précision')}${arc(0, fa, GOLD)}${arc(fa, fp, POT)}${arc(fp, 1, LOST)}${ticks}${ticks2}${needle(fp, 'cap', R - 1, C, Y, 3)}${needle(fa, 'now', R - 1, C, Y, 3)}<circle class="hub" cx="${C}" cy="${Y}" r="7"/><circle class="hub2" cx="${C}" cy="${Y}" r="2.8"/></svg>
   <div class="gvals">${val(0, 'acq', j.acq, 'Acquis')}${val(1, 'pot', j.pot, 'À gagner')}${val(2, 'lost', j.lost, 'Perdu')}</div></div>`;
 }
 function sniperCard(j, own = true) {
@@ -702,7 +703,7 @@ function sniperCard(j, own = true) {
   const gp = x => x == null ? '—' : f1(x) + (x >= 2 ? ' rangs' : ' rang');
   const rowGap = (l, o) => `<tr><th>${l}</th><td>${gp(o.now)}</td><td>${gp(o.max)}</td></tr>`;
   const met = (v, l) => `<div class="tile"><b class="num">${v}<small> / ${s.revealed}</small></b><span>${l}</span></div>`;
-  return `<section class="card"><h3>Pifomètre : ${own ? 'ton' : 'son'} pif au compteur</h3>
+  return `<section class="card"><h3>Pifomètre : ${own ? 'ton' : 'son'} flair dans un compteur</h3>
   ${gauge(j)}
   <h4 class="sn-h">Détail</h4>
   <div class="tiles four">${met(s.found, 'trouvés')}${met(s.exact, 'à la bonne place')}${met(s.near, 'à 1 rang')}${met(s.found - s.exact - s.near, 'plus loin')}</div>
