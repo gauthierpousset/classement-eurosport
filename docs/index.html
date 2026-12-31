@@ -650,7 +650,7 @@ function anaCard(L, d) {
   ui.anaMap = Object.assign({}, ui.anaMap, { [c]: { keys, disp, labels } });
   h += lab('Athlète', `<div class="anabox"><div class="rowflex"><input class="field" style="flex:1" data-anain="${c}" autocomplete="off" autocapitalize="off" placeholder="Écris pour chercher un athlète…" value="${key ? esc(labels[key]) : ''}" aria-label="Athlète du classement ${cl}">${key ? `<button class="btn ghost small" data-act="anaclear" data-c="${c}" aria-label="Effacer le choix">✕</button>` : ''}</div><div id="ana-sug" class="sug" hidden></div></div>`);
   if (!key) return h + '</section>';
-  const k = d.k[c][key] || 0, ct = cote(k, d.N), byPos = Array.from({ length: 10 }, () => []), out = []; let any = null;
+  const done = nOf(STATE.n, c) >= 10, k = d.k[c][key] || 0, ct = cote(k, d.N), byPos = Array.from({ length: 10 }, () => []), out = []; let any = null;
   L.members.slice().sort((a, b) => uname(a).localeCompare(uname(b), 'fr')).forEach(p => {
     const idx = (STATE.picks[p][c] || []).findIndex(x => cn(x) === key), cc = d.res[p].cl[c];
     const hit = idx >= 0 ? cc.rows.find(x => x.i === idx && x.status === 'hit') : null, miss = idx < 0 ? cc.misses.find(m => cn(m.name) === key) : null;
@@ -664,8 +664,8 @@ function anaCard(L, d) {
   }).join('');
   const outRow = `<div class="res"><div class="r">✕</div><div><div class="n chips">${out.length ? out.map(e => chip(e, any ? (e.miss ? (e.miss.pays ? ` <b class="num neg">−${f1(malus(d.N))}</b>` : ' <span class="zero">malus déjà compté</span>') : ' <span class="zero">0</span>') : '')).join('') : '<span class="zero">Personne</span>'}</div><div class="w">Pas dans leur Top 10${out.length && any && out.some(e => e.miss) ? ' · Looser' : ''}</div></div><div class="p"></div></div>`;
   h += `<div class="ana-h">${sp(disp[key])}${esc(disp[key])}</div>
-  <div class="tiles"><div class="tile hl"><span>Cote</span><b class="num">×${f1(ct)}</b></div><div class="tile"><span>Choisi par</span><b class="num">${k}<small style="font-size:.9rem;font-weight:400"> / ${d.N}</small></b></div><div class="tile"><span>Eurosport</span><b class="num" style="font-size:1.5rem">${any ? rl(any.slot || any.rank) : 'à venir'}</b></div></div>
-  <div>${rows}${outRow}</div><p class="note" style="margin:0">Points = placement × cote${any ? '' : ' : ils s\'afficheront dès que l\'athlète sera dévoilé'}. La cote dépend uniquement des pronos de cette ligue.</p></section>`;
+  <div class="tiles"><div class="tile hl"><span>Cote</span><b class="num">×${f1(ct)}</b></div><div class="tile"><span>Choisi par</span><b class="num">${k}<small style="font-size:.9rem;font-weight:400"> / ${d.N}</small></b></div><div class="tile"><span>Eurosport</span><b class="num" style="font-size:${!any && done ? '1.2' : '1.5'}rem">${any ? rl(any.slot || any.rank) : done ? 'Hors Top 10' : 'à venir'}</b></div></div>
+  <div>${rows}${outRow}</div><p class="note" style="margin:0">Points = placement × cote${any ? '' : done ? '. Cet athlète n\'est pas dans le Top 10 Eurosport : il ne rapporte aucun point' : ' : ils s\'afficheront dès que l\'athlète sera dévoilé'}. La cote dépend uniquement des pronos de cette ligue.</p></section>`;
   return h;
 }
 /* compteur du Pifomètre, façon cadran de sport : grand demi-cercle (acquis plein + à gagner clair + perdu rouge, sur SNIPER points) et deux petits cadrans, couverture et précision, sur 100 %.
