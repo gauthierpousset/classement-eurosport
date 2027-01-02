@@ -283,11 +283,14 @@ function nbEvents(S, nowMs) {
   const out = [], want = id => !S.subscribed || S.subscribed.has(id);
   const push = (key, to, kind, title, body, extra) => out.push(Object.assign({ key, to, kind, title, body, tag: kind + ':' + key }, extra || {}));
   const closed = nowMs >= S.closesAt;
-  /* Ouverture d'une nouvelle saison : un message à chaque joueur (une seule fois), pendant la semaine qui suit l'ouverture */
-  if (S.seasonId >= 2027 && S.seasonCreated && nowMs - S.seasonCreated < 7 * NB_DAY && !closed) {
+  /* Nouvelle saison : message aux membres d'une ligue créée ou reconduite depuis moins d'une semaine (pas d'envoi à la simple ouverture de la saison) */
+  if (S.seasonId >= 2027 && !closed) {
     const w = new Date(S.closesAt), o = { timeZone: 'Europe/Paris' };
     const lbl = w.toLocaleDateString('fr-FR', { ...o, day: 'numeric', month: 'long' }) + ' à ' + w.toLocaleTimeString('fr-FR', { ...o, hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
-    S.users.forEach(u => { if (want(u.id)) push('season:' + S.seasonId + ':' + u.id, u.id, 'saison', '🏁 Saison ' + S.seasonId + ' : c\'est parti !', `Prêt à rempiler pour une nouvelle saison du Classement Eurosport ? Commence vite à réfléchir à tes pronos : crée ou rejoins ta ligue, tu as jusqu'au ${lbl} (heure de Paris).`); });
+    S.leagues.filter(l => l.created && nowMs - l.created < 7 * NB_DAY).forEach(l => l.members.forEach(p => {
+      if (p === l.owner || !want(p)) return;
+      push('season:' + S.seasonId + ':' + l.id + ':' + p, p, 'saison', '🏁 Saison ' + S.seasonId + ' : c\'est reparti !', `Ta ligue « ${l.name} » est de retour pour la saison ${S.seasonId}. Ouvre l'appli pour saisir tes pronos : tu as jusqu'au ${lbl} (heure de Paris).`, { ligue: l.name });
+    }));
   }
   if (!closed) {
     let step = null; NB_STEPS.forEach(([k, d]) => { if (nowMs >= S.closesAt - d) step = [k, d]; });
@@ -364,7 +367,7 @@ function stateFrom(d) {
   const aliases = {}, distinct = {};
   d.rules.forEach(r => { if (r.kind === 'alias') aliases[r.k] = r.v; else if (r.kind === 'distinct') distinct[r.k] = true; });
   const byId = {}; users.forEach(u => { byId[u.id] = true; });
-  const leagues = d.leagues.map(l => ({ id: l.id, name: l.name, members: d.members.filter(m => m.league_id === l.id).map(m => m.user_id).filter(id => byId[id]) }));
+  const leagues = d.leagues.map(l => ({ id: l.id, name: l.name, owner: l.owner_id, created: l.created_at ? Date.parse(l.created_at) : 0, members: d.members.filter(m => m.league_id === l.id).map(m => m.user_id).filter(id => byId[id]) }));
   const subSince = {}; d.subs.forEach(s => { const t = Date.parse(s.created_at); if (!(s.account_id in subSince) || t < subSince[s.account_id]) subSince[s.account_id] = t; });
   return { seasonId: d.season.id, seasonCreated: d.season.created_at ? Date.parse(d.season.created_at) : 0, closesAt: Date.parse(d.season.closes_at), users, leagues, picks, validated, actual, aliases, distinct, subscribed: null, subSince, logged: new Set(d.log) };
 }
@@ -399,6 +402,10 @@ Deno.serve(async req => {
       await sendTo(subs, { title: '🔔 Classement Eurosport', body: 'Test réussi : les notifications fonctionnent sur cet appareil.', tag: 'test', url: './' }, report);
       return reply({ ok: true, subs: subs.length, ...report });
     }
+    const prefsOf = id => ((dump.accounts.find(x => x.id === id) || {}).prefs) || {};
+    const NCAT = { rappel: 'rappels', close: 'rappels', reveal: 'reveal', rank: 'rank', final: 'final', saison: 'saison' };
+    const hourParis = +new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date(dump.now));
+    const inQuiet = q => q && Number.isInteger(q.from) && Number.isInteger(q.to) && (q.from < q.to ? hourParis >= q.from && hourParis < q.to : hourParis >= q.from || hourParis < q.to);
     const S = stateFrom(dump), events = nbEvents(S, Date.parse(dump.now));
     const todo = events.filter(e => !S.logged.has(e.key));
     report.events = todo.length;
@@ -408,6 +415,9 @@ Deno.serve(async req => {
       report.claimed = won.size; const retryKeys = [];
       for (const e of todo) {
         if (!won.has(e.key) || e.marker) continue;
+        const pf = prefsOf(e.to), cat = NCAT[e.kind];
+        if (cat && Array.isArray(pf.off) && pf.off.includes(cat)) continue;   // type désactivé par le joueur : réservé, jamais envoyé
+        if (inQuiet(pf.quiet)) { retryKeys.push(e.key); continue; }           // heures calmes : remis en file, envoyé au réveil
         const subs = subsOf(e.to); if (!subs.length) continue;
         const r = await sendTo(subs, { title: e.title, body: e.body, tag: e.tag, url: './' }, report);
         if (r.retry > 0 && r.ok === 0) retryKeys.push(e.key);   // aucun appareil n'a reçu le message : on le remet en file
