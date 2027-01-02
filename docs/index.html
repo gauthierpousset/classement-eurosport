@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Classement">
+<meta name="apple-mobile-web-app-title" content="Classement Eurosport">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -41,7 +41,7 @@ p{margin:.4em 0}
 
 header.top{position:sticky;top:0;z-index:5;margin:0 -16px;padding:10px 16px 10px;background:linear-gradient(180deg,var(--bg2),var(--bg));border-bottom:1px solid var(--line)}
 .brand{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.brand h1{font-size:1.6rem;line-height:1}
+.brand h1{font-size:1.6rem;line-height:1}.hs{display:flex;align-items:center;gap:7px;flex:none}.hs .cnt{font-size:.72rem;font-weight:600;color:var(--muted)}.hs .arch{font-size:.6rem;font-weight:600;letter-spacing:.1em;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
 .brand small.sai{color:var(--gold);margin-top:2px}.brand small.sai.arch{color:var(--muted)}
 .brand small{display:block;font-family:var(--body);font-style:normal;font-size:.66rem;font-weight:600;letter-spacing:.14em;color:var(--muted);margin-top:3px}
 .stars{display:flex;gap:2px;font-size:.8rem;line-height:1;flex:none}
@@ -77,15 +77,17 @@ label.lab{display:block;font-size:.72rem;font-weight:600;letter-spacing:.08em;te
 .neg{color:var(--red)} .pos{color:var(--green);font-weight:600} .zero{color:var(--muted);font-weight:400}
 .sp{display:inline-block;width:1.4em;text-align:center;flex:none}
 .pt{border:1px solid var(--line);border-radius:12px;background:var(--bg2);margin:8px 0;padding:8px 8px 9px;position:relative;transition:box-shadow .15s}
-.pt1{display:grid;grid-template-columns:34px 2.4ch 1.4em 1fr auto;gap:6px;align-items:center}
+div.pt{display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:start}.ptc{display:flex;flex-direction:column;align-items:center;gap:4px}.ptm{min-width:0;display:flex;flex-direction:column;gap:6px}
+.pt1{display:grid;grid-template-columns:2.7ch minmax(0,1fr) 7.2em;gap:8px;align-items:center}.pt1 .sp{display:none}div.pt .pt1 select{width:100%;font-size:.8rem;padding:9px 6px}
+div.pt:not(.filled) .pt1 select,div.pt:not(.filled) textarea{display:none}div.pt:not(.filled) .pt1{grid-template-columns:2.7ch minmax(0,1fr)}
 .pt .num{font-family:var(--display);font-weight:700;font-size:1.2rem;color:var(--muted);text-align:right}
 .pt input,.pt select{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:1rem}
 .pt input.dup{border-color:var(--red)}
-.pt2{display:none;grid-template-columns:7.2em 1fr;gap:6px;margin:7px 0 0 40px}
-.pt.filled .pt2{display:grid}
-.pt2 select{font-size:.85rem;padding:8px 4px}.pt2 input{font-size:.85rem;font-style:italic}
+.pt2 textarea,.ptm textarea{width:100%;min-width:0;box-sizing:border-box;resize:none;overflow:hidden;field-sizing:content;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:italic .88rem/1.4 var(--body)}.ptm textarea:focus{border-color:var(--gold);outline:0}
+div.pt{border-left:3px solid var(--line)}div.pt.filled{background:var(--surface)}div.pt:not(.filled){border-style:dashed;opacity:.85}div.pt.top3{border-left-color:var(--gold)}div.pt .num{font-style:italic;font-size:1.35rem}div.pt:not(.reserve) .num{color:var(--gold)}
+
 .grip{touch-action:none;cursor:grab;border:0;background:transparent;color:var(--muted);font-size:1.5rem;line-height:1;height:40px;width:34px;border-radius:8px;user-select:none;-webkit-user-select:none}
-.mv{display:flex;gap:4px}.mv button{border:1px solid var(--line);background:transparent;color:inherit;width:34px;height:36px;border-radius:8px;font-size:.8rem;cursor:pointer}.mv button:disabled{opacity:.3}
+.mv{display:flex;flex-direction:column;gap:4px}.mv button{border:1px solid var(--line);background:transparent;color:inherit;width:34px;height:32px;border-radius:8px;font-size:.8rem;cursor:pointer}.mv button:disabled{opacity:.3}
 .pt.reserve{opacity:.8;border-style:dashed}
 .pt-sep{margin:14px 0 4px;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:center}
 .pt.dragging{z-index:5;box-shadow:0 10px 28px rgba(0,0,0,.35);opacity:.95;transition:none}
@@ -116,7 +118,8 @@ label.lab{display:block;font-size:.72rem;font-weight:600;letter-spacing:.08em;te
 
 .board{display:flex;flex-direction:column;gap:10px;padding:0;margin:0;list-style:none}
 .row{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center}
-.row.lead{border-left:7px solid var(--gold)}
+.row.lead{border-left:7px solid var(--gold)}.pngonly{display:none}
+.row.lead .tot b{box-shadow:inset 0 -.26em 0 rgba(226,185,78,.55)}
 .row.me{background:var(--surface2)}
 .rk{font-family:var(--display);font-weight:700;font-style:italic;font-size:2.1rem;line-height:1;min-width:1.2ch;text-align:center}
 .who{display:flex;align-items:center;gap:8px;min-width:0}
@@ -125,7 +128,22 @@ label.lab{display:block;font-size:.72rem;font-weight:600;letter-spacing:.08em;te
 .mv.up{color:var(--green)} .mv.down{color:var(--red)} .mv.eq{color:var(--muted)}
 .tot{font-family:var(--display);font-weight:700;font-size:2.2rem;line-height:1;text-align:right}
 .tot small{font-size:.9rem;color:var(--muted);margin-left:3px;font-weight:600}
-.row.lead .tot b{box-shadow:inset 0 -.26em 0 rgba(226,185,78,.55)}
+
+
+.pl{display:flex;flex-direction:column;gap:6px;margin-top:10px}.pi{display:grid;grid-template-columns:2.4ch 1fr auto;gap:10px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 12px}.pi.on{background:var(--surface2);border-color:var(--gold)}.pi.ko{border-color:#6b2f37}.pi .k{font-family:var(--display);font-weight:700;font-style:italic;font-size:1.5rem;line-height:1;color:var(--muted);text-align:center}.pi.on .k{color:var(--gold)}.pi .a{font-weight:600;font-size:1rem}.pi .s{font-size:.76rem;color:var(--muted)}.pi .v{text-align:right;font-family:var(--display);font-weight:700;font-size:1.35rem;line-height:1}.pi .v small{display:block;font-family:var(--body);font-weight:500;font-size:.7rem;margin-top:2px}.pi.dim .a{color:#C9D2EC}
+.pnghd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 6px}.pnghd h3{margin:0}.pbtn{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:8px;font-size:.74rem;font-weight:600;padding:4px 9px}
+.fb .who2{padding:14px 0}.fb .who2:first-of-type{padding-top:4px}.swr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-top:1px solid var(--line);font-size:.95rem}.nprefs{margin-top:18px}.nprefs .rowflex{padding:2px 0 16px}.nprefs .swr:last-child{padding-bottom:0}.sw{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;border-radius:13px;background:var(--bg);border:1px solid var(--line);position:relative;cursor:pointer;transition:background .15s}.sw::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}.sw:checked{background:var(--gold);border-color:var(--gold)}.sw:checked::after{transform:translateX(18px);background:var(--gold-ink)}
+.fstat{padding:13px 14px}.gsec{padding:20px 0;border-top:1px solid var(--line)}.gsec:first-child{border-top:0;padding-top:12px}.gsec:last-child{padding-bottom:4px}.gsec.stack{display:flex;flex-direction:column;gap:10px}.gh{margin:0 0 14px;font-size:.92rem;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.hofl{list-style:none;margin:0;padding:0}.hrow{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.hrow:first-child{border-top:0}.hrow .rk{font-family:var(--display);font-style:italic;font-weight:700;font-size:1.5rem;color:var(--gold);text-align:center}.hrow.lead .hw b{color:var(--gold)}.hw b{font-size:1.05rem}.hw{min-width:0}.hs{display:flex;flex-wrap:wrap;column-gap:10px}.hs span{white-space:nowrap}.hs{font-size:.76rem;color:var(--muted);margin-top:3px;line-height:1.35}.hv{text-align:right;line-height:1}.hv b{display:block;font-size:1.7rem;font-family:var(--display);font-style:italic}.hv small{display:block;margin-top:3px;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.hof{padding:10px 0;border-top:1px solid var(--line)}.hof:first-of-type{border-top:0}.hof b{font-size:1.02rem}.hof .parts{margin-top:6px;padding-top:0;border-top:0;grid-template-columns:repeat(6,1fr)}.emo{margin-top:10px}.emo.own{margin:18px 0 8px;padding-top:16px;border-top:1px solid var(--line)}.emo.own .emog{gap:8px}.avatar.emoji{font-style:normal;font-size:2rem}.emog{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.emog button{font:inherit;font-size:1.25rem;min-width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;padding:0 6px}.emog button[aria-pressed=true]{border-color:var(--gold);background:var(--surface2)}.emog .no{font-size:.82rem;font-weight:600;color:var(--muted)}
+.mrow{align-items:center}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .btn{width:100%;justify-content:center;text-align:center}.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px}.mback{position:absolute;inset:0;background:rgba(5,10,24,.78)}.mbox{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;max-width:420px;width:100%}.mbox .rowflex{justify-content:flex-end}
+.tabs2{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}.tabs2 button{flex:1;border:0;background:none;border-radius:9px;padding:9px 0;font-weight:600;font-size:.92rem;color:var(--muted)}.tabs2 button[aria-pressed=true]{background:var(--gold);color:var(--gold-ink)}
+.fiche .code{font-family:var(--display);font-weight:700;font-size:1.5rem;letter-spacing:.2em;color:var(--gold)}.pal{display:grid;grid-template-columns:3.4rem 1fr;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.pal .y{font-family:var(--display);font-weight:700;font-size:1.7rem;grid-row:span 2}.pal .w{font-weight:600}.pal .n2{font-size:.82rem;color:var(--muted)}
+.lgsel{flex:1;min-width:0;height:42px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 12px;font-weight:600;font-size:1rem;color:var(--text)}.cbar{display:flex;gap:8px}.cbar .tabs2{flex:none}.cbar .tabs2:only-child{flex:1}.cbar .tabs2 button{padding:0 12px;font-size:.88rem}.pills.one{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pills.one::-webkit-scrollbar{display:none}.pills.one .pill{flex:none;padding:7px 14px}
+.wh{min-width:0}.mx{display:block;font-size:.72rem;color:var(--muted);font-weight:500;line-height:1.25}.mx.st{opacity:.85}.row.out{opacity:.82}.tot .mx{font-family:var(--body);margin-top:3px}
+.msl{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}.msr{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;opacity:.85}.msr .mk{font-family:var(--display);font-weight:700;font-style:italic;font-size:1.2rem;color:var(--gold);text-align:right}.msr .mn small{display:block;font-size:.8rem;color:var(--muted)}.msr .mp{font-family:var(--display);font-weight:700;font-size:1.15rem}.fold>summary .pbtn{flex:none;margin-left:auto}.fb>.card:not(.tcard),.fb>div>.card{background:none;border:0;padding:0;box-shadow:none;margin:0}.fb>.card:not(.tcard)>h3:first-child,.fb>div>.card>h3:first-child{display:none}.fold{background:var(--surface);border:1px solid var(--line);border-radius:14px}.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:'⌄';color:var(--muted);font-size:1.2rem;line-height:1}.fold[open]>summary::after{content:'⌃'}.fold .fb{padding:0 14px 14px}.fold h3{margin:0}.fold .fs{color:var(--muted);font-size:.82rem;line-height:1.3;margin-top:2px}.fold>.fb>.gauge:first-child{margin-top:0}
+.pos{display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;align-items:end}.pos .pr{font-family:var(--display);font-style:italic;font-weight:700;font-size:3.3rem;line-height:.9}.pos .pr small{display:inline-block;vertical-align:bottom;line-height:1.15}.pos .pr small em{display:block;font-style:normal;font-size:.78rem;margin-top:1px}.pos .pr small em.up{color:var(--green)}.pos .pr small em.down{color:#E5484D}.pos .pr small{font-size:.9rem;color:var(--muted);font-style:normal;font-family:var(--body);font-weight:600;margin-left:4px}.pos .pp{text-align:right;font-family:var(--display);font-weight:700;font-size:2rem;line-height:1}.pos .pp small{color:var(--muted);font-size:.9rem;color:var(--muted)}.pos .pd{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}.pos .pd div{flex:1;background:var(--bg);border-radius:10px;padding:7px 10px;font-size:.95rem;font-weight:600}.pos .pd div{color:var(--text)!important}.pos .pd span{display:block;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.pos .pls{grid-column:1/-1;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted);display:flex;gap:8px;align-items:baseline;white-space:nowrap}.pos .pln{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.pos .plg{font-family:var(--display);font-weight:700;font-size:1.05rem;color:var(--green)}.pos .cwc{align-self:center;text-align:center}.pos .cw{display:inline-block;font-size:.72rem;font-weight:600;letter-spacing:0;line-height:1.2;border:1px solid;border-radius:12px;padding:4px 8px}.pos .pls b{color:var(--text)}
 .parts{grid-column:1 / -1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
 .parts div{min-width:0}
 .parts dt{font-size:.6rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
@@ -142,6 +160,7 @@ label.lab{display:block;font-size:.72rem;font-weight:600;letter-spacing:.08em;te
 .lg:first-of-type{border-top:0}
 .lg b{font-weight:600}
 .code{font-family:var(--display);font-weight:700;font-size:1.15rem;letter-spacing:.18em;background:var(--bg);border:1px dashed var(--muted);padding:2px 9px;border-radius:6px}
+.dth{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}.dth .sn-h{margin:0}.dth span{font-size:1.02rem;font-weight:600;color:var(--text)}.dtbar{display:flex;gap:2px;height:10px;margin:8px 0 10px;border-radius:6px;overflow:hidden}.dtbar i{display:block;min-width:4px}.dtl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dtl div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center}.dtl b{display:block;font-family:var(--display);font-size:1.6rem;line-height:1}.dtl span{display:block;margin-top:3px;font-size:.66rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .sn-h{margin:14px 0 8px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}.tiles.four{grid-template-columns:repeat(4,1fr)}.tiles.four .num{font-size:20px}.tiles.four small{font-size:12px;color:var(--muted);font-weight:400}
 .sn{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:14px}.sn th,.sn td{padding:7px 4px;text-align:right;border-top:1px solid var(--line)}.sn thead th{border-top:0;color:var(--muted);font-weight:500;font-size:12px}.sn tbody th{text-align:left;font-weight:600}.sn small{color:var(--muted);font-weight:400}.sn td{font-variant-numeric:tabular-nums}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -225,7 +244,7 @@ nav.bottom button{position:relative}
 .tip .k{width:14px;height:0;border-top:3px solid;border-radius:2px;flex:none}
 .tip b{font-variant-numeric:tabular-nums;min-width:3.4em;text-align:right}
 .tip .n{color:var(--muted)}
-.tcard{display:grid;grid-template-columns:2rem 1fr auto;gap:2px 10px;align-items:center;padding:12px 14px}
+.tmem{grid-column:1/-1;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);line-height:1.6}.tmem .name{font-size:inherit;font-weight:600;color:var(--text);padding:0}.tmem b{font-weight:600;color:var(--muted)}.tcard{display:grid;grid-template-columns:2rem 1fr auto;gap:2px 10px;align-items:center;padding:12px 14px}
 .tcard .rk{font-weight:700;font-size:1.1rem;color:var(--muted)}.tcard.lead .rk{color:var(--gold)}
 .tcard .tn{font-weight:700;display:flex;align-items:center;gap:8px}.tcard .tn i{display:inline-block;width:14px;height:0;border-top:3px solid;border-radius:2px}
 .tcard .tot{text-align:right;font-variant-numeric:tabular-nums}.tcard .tot b{font-size:1.25rem}.tcard .tot small{display:block;color:var(--muted);font-size:.72rem}
@@ -238,7 +257,7 @@ nav.bottom button{position:relative}
 .pt{width:100%;border-collapse:collapse;margin-top:8px;font-size:.88rem}
 .pt th{font-weight:600;color:var(--muted);font-size:.74rem;text-align:right;padding:2px 6px 4px}.pt th:first-child{text-align:left}
 .pt td{padding:0;border-top:1px solid var(--line)}
-.pt .pl{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;font:inherit;color:var(--text);text-align:left;padding:7px 6px;min-height:36px;cursor:pointer}
+.pt .pl{display:flex;flex-direction:row;margin-top:0;align-items:center;gap:8px;width:100%;background:none;border:0;font:inherit;color:var(--text);text-align:left;padding:7px 6px;min-height:36px;cursor:pointer}
 .pt .pl i{display:inline-block;width:14px;height:0;border-top:3px solid;border-radius:2px;flex:none}
 .pt tr.on .pl{font-weight:700}.pt tr.on{background:var(--surface)}.pt tr.dim .pl{opacity:.5}
 .pt td.v{text-align:right;padding:0 6px;font-variant-numeric:tabular-nums;font-weight:700;width:4.2em}
@@ -252,7 +271,7 @@ details.tbl{margin-top:10px} details.tbl summary{cursor:pointer;color:var(--gold
 .push{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:.92rem}.push .pt1{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}.push .pt1 span{color:var(--muted);font-size:.78rem}
 
 header.top{padding-top:calc(10px + env(safe-area-inset-top))}
-.legal{margin-top:6px;text-align:center}
+.legal{margin-top:6px}
 .diag{padding:0;margin:0}.diag li{list-style:none;padding:8px 0;border-top:1px solid var(--line)}.diag li:first-child{border-top:0}
 .okk b{color:var(--green)}.ko b{color:var(--red)}
 .who2{padding:9px 0;border-top:1px solid var(--line)}.who2:first-child{border-top:0}
@@ -363,10 +382,14 @@ function compute(st, nn, lg) {
         if (a && !(a in first) && looserOn(N, k[a] || 0)) { misses.push({ name: actualRaw[r - 1], rank: r, k: k[a] || 0 }); }
       });
       const hits = rows.filter(x => x.status === 'hit');
-      const stats = { revealed: slots.filter(sl => actual[sl - 1]).length, found: hits.length, exact: hits.filter(x => x.d === 0).length, near: hits.filter(x => x.d === 1).length };
+      const stats = { revealed: slots.filter(sl => actual[sl - 1]).length, found: hits.length, exact: hits.filter(x => x.d === 0).length, near: hits.filter(x => x.d === 1 || x.d === 2).length };
       const free = []; picks.forEach((a, i) => { if (a && first[a] === i && !(a in rev)) free.push(i); });
       const fill = bestFill(free, 10 - n);   // meilleur cas réaliste avec les athlètes que le joueur peut encore trouver
-      res[p].cl[c] = { placement, champion, looser, Wf, Q, nF, fill, stats, rows, misses };
+      /* meilleur cas en points pour les athlètes encore à dévoiler : affectation gloutonne des places libres (plafond) */
+      let fillPts = 0; { const sl = []; for (let r = 1; r <= 10 - n; r++) sl.push(r); const cand = [];
+        free.forEach(i => sl.forEach(r => { const cc = cote(k[picks[i]], N); cand.push({ i, r, v: pts(Math.abs(i - (r - 1))) * cc + (r === 1 && i === 0 ? CHAMP * cc : 0) }); }));
+        cand.sort((x, y) => y.v - x.v); const ui_ = new Set(), ur = new Set(); cand.forEach(o => { if (!ui_.has(o.i) && !ur.has(o.r)) { ui_.add(o.i); ur.add(o.r); fillPts += o.v; } }); }
+      res[p].cl[c] = { placement, champion, looser, Wf, Q, nF, fill, stats, rows, misses, fillPts };
     });
   }
   ids.forEach(p => {
@@ -382,6 +405,7 @@ function compute(st, nn, lg) {
     if (m.misses.length) { m.looser = -malus(N); m.misses[0].pays = true; } else if (f.misses.length) { f.looser = -malus(N); f.misses[0].pays = true; }
     res[p].champion = m.champion + f.champion; res[p].looser = m.looser + f.looser;
     res[p].total = m.placement + f.placement + res[p].champion + res[p].looser + res[p].sniper.acq;
+    res[p].max = { total: res[p].total + m.fillPts + f.fillPts + res[p].sniper.pot, monde: res[p].monde + m.fillPts, france: res[p].france + f.fillPts, sniper: res[p].sniper.acq + res[p].sniper.pot };
   });
   return { res, N, k: kAll };
 }
@@ -419,11 +443,12 @@ const ICON = {
 const TABS = [['pronos', 'Pronos'], ['resultats', 'Résultats'], ['classement', 'Classement'], ['regles', 'Règles'], ['profil', 'Profil']];
 
 const lab = (t, h) => h ? `<div class="pb"><span class="plab">${t}</span>${h}</div>` : '';
-function leagueChips() {
+const leagueSel = () => {
   const mine = leaguesOf(STATE.me); if (mine.length < 2) return '';
   const cur = leagueFor(STATE.me).id;
-  return lab('Ligue', '<div class="pills">' + mine.map(l => `<button class="pill" data-lg="${esc(l.id)}" aria-pressed="${l.id === cur}">${esc(l.name)}</button>`).join('') + '</div>');
-}
+  return `<select class="lgsel" data-lgsel aria-label="Ligue">${mine.map(l => `<option value="${esc(l.id)}"${l.id === cur ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select>`;
+};
+const leagueChips = () => { const x = leagueSel(); return x ? `<div class="cbar">${x}</div>` : ''; };
 
 
 /* ---------- Configuration, horloge du serveur et état ---------- */
@@ -436,6 +461,7 @@ const ui = { board: 'ind', joinTeams: [], draft: {}, pub: null, save: '', saveEr
 const locked = () => !!STATE && serverNow() >= STATE.closesAt;
 const user = id => STATE.users.find(u => u.id === id);
 const uname = id => (user(id) || { name: '?' }).name;
+const ename = id => { const u = user(id); return u ? u.name + (u.emo ? ' ' + u.emo : '') : '?'; };   // pseudo puis emblème
 const isAdmin = id => !!user(id) && user(id).role === 'admin';
 const leaguesOf = id => STATE.leagues.filter(l => l.members.includes(id));
 function leagueFor(id) {
@@ -456,7 +482,8 @@ function revealedCount(actual) { let k = 0; for (let r = 10; r >= 1; r--) { if (
 
 /* Transforme ce que renvoie la base (ou la base simulée des tests) en état de l'application */
 function buildState(snap, meId, prevLg) {
-  const users = snap.profiles.map(p => ({ id: p.id, name: p.pseudo, role: p.role === 'gamemaster' ? 'admin' : 'member' }));
+  const pemo = Object.fromEntries((snap.player_emojis || []).map(x => [x.user_id, x.emoji]));
+  const users = snap.profiles.map(p => ({ id: p.id, emo: pemo[p.id] || '', name: p.pseudo, role: p.role === 'gamemaster' ? 'admin' : 'member' }));
   const byId = {}; users.forEach(u => { byId[u.id] = u; });
   const picks = {}; users.forEach(u => { picks[u.id] = blank(); });
   /* slots : mes 15 tuiles par classement (10 du Top 10 + 5 de réserve), avec leur note perso. picks ne garde que le Top 10, seul compté. */
@@ -473,7 +500,7 @@ function buildState(snap, meId, prevLg) {
   snap.rules.forEach(r => { if (r.kind === 'alias') aliases[r.k] = r.v; else if (r.kind === 'distinct') distinct[r.k] = true; else notAlias[r.k] = 1; });
   const sports = defaultSports(); snap.sports.forEach(s => { sports[s.key] = s.sport; });
   const leagues = snap.leagues.map(l => { const mm = snap.members.filter(m => m.league_id === l.id && byId[m.user_id]); return { id: l.id, name: l.name, code: l.code, owner: l.owner_id,
-    members: mm.map(m => m.user_id), teams: Object.fromEntries(mm.filter(m => m.team).map(m => [m.user_id, m.team])),
+    members: mm.map(m => m.user_id), teams: Object.fromEntries(mm.filter(m => m.team).map(m => [m.user_id, m.team])), emo: Object.fromEntries((snap.team_emojis || []).filter(t => t.league_id === l.id).map(t => [t.name, t.emoji])),
     teamNames: [...new Set([...(snap.league_teams || []).filter(t => t.league_id === l.id).map(t => t.name), ...mm.filter(m => m.team).map(m => m.team)])].sort((a, b) => a.localeCompare(b, 'fr')) }; });
   const mine = leagues.filter(l => l.members.includes(meId));
   return {
@@ -489,6 +516,9 @@ const isCurrentSeason = () => STATE.season === Math.max(...STATE.seasons.map(x =
 async function refresh() {
   const snap = await API.snapshot(ui.seasonSel);
   clock.offset = Date.parse(snap.now) - Date.now();
+  try { snap.team_emojis = await API.teamEmojis(); } catch (_) { snap.team_emojis = []; }
+  try { snap.player_emojis = await API.playerEmojis(); } catch (_) { snap.player_emojis = []; }
+  try { ui.np = await API.myNotifPrefs(); ui.npOK = true; } catch (_) { ui.npOK = false; }
   STATE = buildState(snap, API.userId(), STATE && STATE.lg);
   render();
 }
@@ -496,10 +526,10 @@ const editing = () => { const a = document.activeElement; return !!a && /^(INPUT
 
 const ERR = {
   closed: 'Les pronos sont clos.', duplicate: 'Un athlète est saisi deux fois.', incomplete: 'Complète les deux classements (10 athlètes chacun).',
-  forbidden: 'Action non autorisée.', unknown_code: 'Code de ligue inconnu.', already_member: 'Tu es déjà dans cette ligue.',
+  forbidden: 'Action non autorisée.', unknown_code: 'Code de ligue inconnu.', already_member: 'Ce joueur est déjà dans la ligue.', unknown_player: 'Aucun joueur avec ce pseudo. Il doit d\'abord créer son compte.',
   not_closed: 'Disponible après la clôture des pronos.', last_gamemaster: 'Il doit rester au moins un gamemaster.', weak_password: 'Le code doit faire 6 caractères au minimum.',
   bad_credentials: 'Pseudo ou code incorrect.', pseudo_taken: 'Ce pseudo est déjà pris.', bad_pseudo: 'Pseudo invalide (2 à 24 caractères).',
-  busy: 'Beaucoup d\'inscriptions en ce moment : réessaie dans une heure.', bad_name: 'Nom trop court.', name_taken: 'Ce nom de ligue est déjà pris.', bad_subscription: 'Abonnement invalide.', owner_cannot_be_removed: 'Le créateur ne peut pas être retiré.', unknown_user: 'Joueur introuvable.', not_authenticated: 'Reconnecte-toi.', season_exists: 'Cette saison existe déjà.', bad_year: 'Année invalide.', wrong_season: 'Cette ligue appartient à une autre saison : seule la saison en cours accepte de nouvelles ligues.', team_required: 'Cette ligue a des équipes : indique celle que tu rejoins.'
+  busy: 'Beaucoup d\'inscriptions en ce moment : réessaie dans une heure.', bad_name: 'Nom trop court.', bad_emoji: 'Emblème invalide.', name_taken: 'Ce nom de ligue est déjà pris.', bad_subscription: 'Abonnement invalide.', owner_cannot_be_removed: 'Le créateur ne peut pas être retiré.', unknown_user: 'Joueur introuvable.', not_authenticated: 'Reconnecte-toi.', season_exists: 'Cette saison existe déjà.', bad_year: 'Année invalide.', wrong_season: 'Cette ligue appartient à une autre saison : seule la saison en cours accepte de nouvelles ligues.', team_required: 'Cette ligue a des équipes : indique celle que tu rejoins.'
 };
 function errMsg(e) {
   const m = String((e && e.message) || e || '');
@@ -593,6 +623,28 @@ function tableFor(c, label, p, d) {
 }
 
 
+const anLink = (c, name) => locked() ? `<button class="alink" data-ana="${esc(cn(name))}" data-anac="${c}">${esc(name)}</button>` : esc(name);
+function pronoList(c, label, p, d) {
+  const x = d.res[p].cl[c], n = nOf(STATE.n, c);
+  const rows = x.rows.map(r => {
+    const k = d.k[c][cn(r.name)] || 0, sub = r.name ? `${(SPORTS[sportOf(r.name)] || SPORTS.other)[1]}${r.status === 'hit' ? '' : ' · cote ×' + f1(cote(k, d.N))}` : '';
+    let cls = 'pi dim', v = '', st = '';
+    if (r.status === 'hit') { cls = 'pi on'; v = `<span class="${r.pts > 0 ? 'pos' : ''}">+${f1(r.pts + (r.champ || 0))}</span><small>${r.d === 0 ? 'exacte' : 'écart ' + r.d} · sorti ${r.rank === 1 ? '1er' : r.rank + 'e'}${r.ex ? ' ex aequo' : ''}</small>`; st = ` · ×${f1(r.cote)}`; }
+    else if (r.status === 'out') { cls = 'pi ko'; v = '<span class="zero">0,0</span><small class="neg">hors top 10</small>'; }
+    else if (r.status === 'dup') { cls = 'pi ko'; v = '<small class="neg">doublon</small>'; }
+    else if (r.status === 'empty') v = '<small>vide</small>';
+    return `<div class="${cls}"><div class="k">${r.i + 1}</div><div><div class="a">${r.name ? sp(r.name) + anLink(c, r.name) : '—'}</div><div class="s">${esc(sub.replace(/^\s*·\s*/, ''))}${st}</div></div><div class="v">${v}</div></div>`;
+  }).join('');
+  const A = STATE.actual[c], byRank = {}, msR = {}, lst = [];
+  x.rows.forEach(r => { if (r.status === 'hit') byRank[r.slot || r.rank] = r; });
+  x.misses.forEach(m => { msR[m.rank] = m; });
+  for (let b = 10; b >= 1; b--) { if (b >= 2 && A[b + 8] && !A[b - 1]) continue; [b, A[9 + b] ? 10 + b : 0].forEach(rk => { if (!rk || b < 11 - n) return; const nm = A[rk - 1]; if (nm && !byRank[rk]) lst.push({ rk, b, nm }); }); }
+  const miss = lst.map(o => { const ms = msR[o.rk], ct = 'cote ×' + f1(cote(d.k[c][cn(o.nm)] || 0, d.N)), r = ms ? (ms.pays ? '<span class="neg">−' + f1(malus(d.N)) + '</span>' : '<span class="zero">déjà compté</span>') : '<span class="zero">0</span>';
+    return `<li class="msr"><span class="mk">${o.rk > 10 ? o.b + '=' : o.b}</span><span class="mn">${sp(o.nm)}${anLink(c, o.nm)}<small>${ct}${ms ? ' · Looser' : ''}</small></span><span class="mp num">${r}</span></li>`; }).join('');
+  return `<section class="card"><div class="pnghd"><h3>${label} · ${f1(x.placement + x.champion + x.looser)} pts</h3><span class="note" style="margin:0">${n} dévoilé${n > 1 ? 's' : ''}</span></div><div class="pl" style="margin-top:0">${rows}</div>` +
+    (x.rows.some(r => r.champ) ? `<p class="note" style="margin-top:10px"><b>Champion</b> : le n°1 est le n°1 d'Eurosport · <span class="pos">+${f1(x.champion)}</span></p>` : '') +
+    (miss ? `<h4 class="sn-h" style="margin:14px 0 6px">Les oubliés</h4><ul class="plain msl">${miss}</ul>${x.misses.length ? `<p class="note" style="margin-top:8px"><b>Looser</b> : athlète du Top 10 Eurosport absent de ce Top 10 alors que presque toute la ligue l'avait</p>` : ''}` : '') + '</section>';
+}
 function dupSet(arr) { const seen = {}, d = new Set(); arr.forEach((a, i) => { const k = cn(a); if (!k) return; if (k in seen) d.add(i); else seen[k] = i; }); return d; }
 const sportOpts = cur => Object.entries(SPORTS).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${v[0]} ${v[1]}</option>`).join('');
 
@@ -608,6 +660,64 @@ function paintSports() {
 
 
 /* --- résultats --- */
+const pngBtn = (id, nm) => `<div style="text-align:right;margin-top:-6px"><button class="pbtn" data-png="${id}" data-pname="${nm}">↓ PNG</button></div>`;
+const foldOpen = k => (ui.fold || {})[k] !== undefined ? ui.fold[k] : k === 'rank';
+const fold = (k, t, sub, inner, act) => `<details class="fold" data-fold="${k}"${foldOpen(k) ? ' open' : ''}><summary><div><h3>${t}</h3><div class="fs">${sub}</div></div>${act || ''}</summary><div class="fb">${inner}</div></details>`;
+function situ(order, R, i, nd, m) {
+  const n = order.length, kz = n >= 8 ? 3 : n >= 5 ? 2 : 1, zone = i < kz ? 'top' : (n >= 2 && i >= n - kz) ? 'bot' : 'mid', col = zone === 'top' ? '#E2B94E' : zone === 'bot' ? '#B5424B' : '#C9D2EC';
+  let can = '';
+  if (nd > 0) {
+    const val = id => mval(R[id], m), mx = R[order[i]].max[m], open = mx - val(order[i]) > 0.05, lead = val(order[0]), third = order[2] ? val(order[2]) : 0;
+    if (!open) can = i === 0 ? 'Vainqueur' : i < 3 ? 'Sur le podium' : i === n - 1 && n >= 3 ? 'Lanterne rouge' : '';
+    else if (i === 0) can = 'Leader';
+    else if (n >= 3 && i === n - 1) can = 'Lanterne rouge';
+    else if (mx >= lead - 1e-9) can = 'Dans la course au titre';
+    else if (i < 3 || mx >= third - 1e-9) can = 'Dans la course au podium';
+    else if (zone === 'bot') can = 'Lutte pour le maintien';
+    else can = 'Milieu de tableau';
+  }
+  return { zone, col, can };
+}
+function posCard(L) {
+  const m = 'total', { cur, order, prev } = ranking(STATE, STATE.n, L, m), me = STATE.me, i = order.indexOf(me), r = cur.res[me], v = id => cur.res[id].total, nd = nDays(), n = order.length;
+  const kz = n >= 8 ? 3 : n >= 5 ? 2 : 1, zone = i < kz ? 'top' : (n >= 2 && i >= n - kz) ? 'bot' : 'mid', col = zone === 'top' ? '#E2B94E' : zone === 'bot' ? '#B5424B' : '#C9D2EC', t = n > 1 ? i / (n - 1) : 0;
+  const dlt = nd > 0 ? prev[me] - i : 0, mv = dlt > 0 ? `<span class="mv up">▲ ${dlt} place${dlt > 1 ? 's' : ''}</span>` : dlt < 0 ? `<span class="mv down">▼ ${-dlt} place${dlt < -1 ? 's' : ''}</span>` : '';
+  const gap = k => order[k] && order[k] !== me ? Math.max(0, v(order[k]) - v(me)) : null;
+  /* --- 3 cases les plus pertinentes selon la situation --- */
+  const pl = x => f1(x) + ' pts', lead = v(order[0]), revN = Math.max(STATE.n.monde, STATE.n.france), mxT = r.max.total;
+  const above = i > 0 ? gap(i - 1) : null, toLead = i > 0 ? gap(0) : null, toPod = i > 2 ? gap(2) : null;
+  const behind = i < n - 1 ? v(me) - v(order[i + 1]) : null, lead2 = i === 0 && order[1] ? v(me) - v(order[1]) : null;
+  const redFirst = n - kz, inRed = zone === 'bot', toExitRed = inRed && redFirst > 0 ? Math.max(0, v(order[redFirst - 1]) - v(me)) : null;
+  const cushion = zone === 'mid' && order[redFirst] ? v(me) - v(order[redFirst]) : null;
+  const margin4 = i > 0 && i < 3 && order[3] ? v(me) - v(order[3]) : null;
+  const third3 = order[2] ? v(order[2]) : 0, tgt = mxT >= lead - 1e-9 ? lead : third3;   /* objectif visé : le titre tant qu'il est jouable, sinon le podium */
+  const plOK = nd > 0 && mxT - r.total > 0.05 && mxT <= tgt * 1.5, plRisk = plOK && mxT < tgt * 1.15;
+  const bk = nd > 0 && mxT - r.total > 0.05 ? 1 + order.filter(q => q !== me && v(q) > mxT + 1e-9).length : 1;   /* meilleur rang encore possible */
+  let flair = null, rkM = null, rkF = null; if (nd > 0) { flair = ranking(STATE, STATE.n, L, 'sniper').order.indexOf(me) + 1; if (STATE.n.monde > 0) rkM = ranking(STATE, STATE.n, L, 'monde').order.indexOf(me) + 1; if (STATE.n.france > 0) rkF = ranking(STATE, STATE.n, L, 'france').order.indexOf(me) + 1; }
+  const ord = x => x + (x === 1 ? 'er' : 'e') + ' sur ' + n;
+  const T = { lead: ['Leader', 'à ' + (toLead != null ? pl(toLead) : '')], pod: ['Podium', 'à ' + (toPod != null ? pl(toPod) : '')], up: [(i) + 'e place', 'à ' + (above != null ? pl(above) : '')], av2: ['Avance sur 2e', lead2 != null ? pl(lead2) : ''], av4: ['Avance sur 4e', margin4 != null ? pl(margin4) : ''], bh: ['Avance sur ' + (i + 2) + 'e', behind != null ? pl(behind) : ''], red: ['Zone rouge', cushion != null ? 'à ' + pl(cushion) : ''], exit: ['Maintien', toExitRed != null ? 'à ' + pl(toExitRed) : ''], plaf: ['Points max', pl(mxT)], rk: ['Rang max', bk + (bk === 1 ? 'er' : 'e')], fl: ['Pifomètre', flair != null ? ord(flair) : ''], rm: ['Monde', rkM != null ? ord(rkM) : ''], rf: ['France', rkF != null ? ord(rkF) : ''] };
+  const ok = { lead: toLead != null && bk === 1, rk: bk > 1, pod: toPod != null && i > 2 && bk <= 3, up: above != null && !(i === 1) && !(i === 3 && toPod != null), av2: lead2 != null, av4: margin4 != null, bh: behind != null, red: cushion != null, exit: toExitRed != null, plaf: plOK, fl: flair != null, rm: rkM != null, rf: rkF != null };
+  let pri;
+  if (i === 0) pri = ['av2', 'plaf', 'fl'];
+  else if (i < 3) pri = ['lead', 'av4', 'plaf', 'fl', 'bh'];
+  else if (zone === 'mid') pri = ['pod', 'up', 'red', 'plaf', 'fl'];
+  else if (i === n - 1) pri = ['up', 'exit', 'plaf', 'pod', 'fl'];
+  else pri = ['exit', 'up', 'pod', 'plaf', 'fl'];
+  if (plRisk) { pri = pri.filter(k => k !== 'plaf'); pri.splice(1, 0, 'plaf'); }
+  if (bk > 1) pri.unshift('rk');
+  pri = pri.concat(['rm', 'rf']);
+  const chips = pri.filter(k => ok[k]).slice(0, 3).map(k => T[k]);
+  /* situation dans la course : vocabulaire de championnat, étiquette neutre */
+  const can = situ(order, cur.res, i, nd, 'total').can;
+  const A = STATE.actual, lastC = ['monde', 'france'].filter(c => STATE.n[c] > 0).sort((a, b) => STATE.n[b] - STATE.n[a])[0];
+  let last = '';
+  if (lastC) {
+    const nn_ = STATE.n[lastC], nm = A[lastC][10 - nn_];
+    if (nm) { const row = (r.cl[lastC].rows || []).find(x => x.name && cn(x.name) === cn(nm)), g = row && row.status === 'hit' ? row.pts + (row.champ || 0) : 0;
+      last = `<div class="pls"><span class="pln">Dernier dévoilé : <b>${rl(11 - nn_)} ${lastC === 'monde' ? 'Monde' : 'France'}, ${esc(nm)}</b></span>${g > 0 ? `<span class="plg">+${f1(g)} pts</span>` : ''}</div>`; }
+  }
+  return `<section class="card pos" style="border-color:${col}"><div class="pr" style="color:${col}">${i + 1}${i === 0 ? 'er' : 'e'}<small>sur ${n}${dlt ? `<em class="${dlt > 0 ? 'up' : 'down'}">${dlt > 0 ? '▲' : '▼'} ${Math.abs(dlt)}</em>` : ''}</small></div><div class="cwc">${can ? `<span class="cw" style="color:${col};border-color:${col}">${can}</span>` : ''}</div><div class="pp num" style="color:${col}">${f1(r.total)}<small> pts</small></div>${chips.length ? `<div class="pd">${chips.map(c => `<div><span>${c[0]}</span>${c[1]}</div>`).join('')}</div>` : ''}${last}</section>`;
+}
 function vResultats() {
   const me = STATE.me, L = leagueFor(me), d = compute(STATE, STATE.n, L), r = d.res[me], n = STATE.n;
   const card = ([c, label]) => {
@@ -621,7 +731,7 @@ function vResultats() {
       const base = rk > 10 ? rk - 10 : rk, shown = base >= 11 - nOf(n, c), name = A[rk - 1], hit = byRank[rk], ms = miss[rk];
       let right = '<span class="zero">—</span>', sub = '';
       if (shown) {
-        if (hit) { right = '<span>+' + f1(hit.pts + (hit.champ || 0)) + '</span>'; sub = `${rk > 10 ? 'Ex aequo · ' : ''}Placé ${rl(hit.i + 1)} dans ton Top 10 · score ${hit.base} × cote ${f1(hit.cote)}${hit.champ ? ' · Champion +' + f1(hit.champ) : ''}`; }
+        if (hit) { right = '<span style="color:var(--green)">+' + f1(hit.pts + (hit.champ || 0)) + '</span>'; sub = `${rk > 10 ? 'Ex aequo · ' : ''}Placé ${rl(hit.i + 1)} dans ton Top 10 · score ${hit.base} × cote ${f1(hit.cote)}${hit.champ ? ' · Champion +' + f1(hit.champ) : ''}`; }
         else {
           const kk = d.k[c][cn(name)] || 0, ct = `cote ${f1(cote(kk, d.N))}`;
           if (ms) { right = ms.pays ? '<span class="neg">−' + f1(malus(d.N)) + '</span>' : '<span class="zero">déjà compté</span>'; sub = 'Absent de ton Top 10 (Looser) · ' + ct; }
@@ -630,21 +740,23 @@ function vResultats() {
       }
       html += `<div class="res ${shown ? '' : 'hid'}"><div class="r">${rk > 10 ? base + '=' : rk}</div><div><div class="n">${shown ? sp(name) + `<button class="alink" data-ana="${esc(cn(name))}" data-anac="${c}">${esc(name)}</button>` : '? ? ?'}</div><div class="w">${shown ? sub : 'dévoilé le ' + dateOf(base)}</div></div><div class="p num">${right}</div></div>`;
     }
-    return `<section class="card"><h3>${label} · ${f1(x.placement + x.champion + x.looser)} pts</h3>${html}</section>`;
+    const tp = x.placement + x.champion + x.looser, st = x.stats;
+    return fold(c, `${label} · ${f1(tp)} pts`, st.revealed > 0 ? `${st.found} trouvé${st.found > 1 ? 's' : ''} sur ${st.revealed} dévoilé${st.revealed > 1 ? 's' : ''}` : 'Aucun athlète dévoilé', html);
   };
-  return `<div><h2>Résultats</h2><p class="sub">Athlètes dévoilés par Eurosport, du 10e au 1er, et points obtenus dans ta ligue.</p></div>${leagueChips()}` + CLS.map(card).join('') + anaCard(L, d) + sniperCard(r.sniper);
+  const J = r.sniper, pif = fold('sniper', `Pifomètre · ${f1(J.acq)} pt${J.acq >= 2 ? 's' : ''}`, `Couverture ${Math.round(J.couv.now)} % · Précision ${Math.round(J.prec.now)} %`, sniperCard(J, true, true));
+  return `<div><h2>Résultats</h2></div>${leagueChips()}${posCard(L)}` + CLS.map(card).join('') + pif;
 }
 /* Analyse par athlète : cote dans la ligue, qui l'a placé où, et ce qu'il rapporte à chacun */
 function anaCard(L, d) {
   const c = ui.anaC || 'monde', cl = CLS.find(x => x[0] === c)[1];
   const toggle = lab('Top 10', '<div class="pills">' + CLS.map(([k, l]) => `<button class="pill" data-act="anac" data-c="${k}" aria-pressed="${k === c}">${l}</button>`).join('') + '</div>');
-  if (!locked()) return `<section class="card stack" id="ana"><h3>Analyse par athlète</h3><p class="note" style="margin:0">Disponible dès la clôture des pronos (${closesLabel()}) : tu pourras choisir n'importe quel athlète cité dans ta ligue et voir qui l'a placé où, sa cote et les points qu'il rapporte à chacun.</p></section>`;
+  if (!locked()) return `<section class="card stack" id="ana"><h3>Zoom athlète</h3><p class="note" style="margin:0">Disponible dès la clôture des pronos (${closesLabel()}) : tu pourras choisir n'importe quel athlète cité dans ta ligue et voir qui l'a placé où, sa cote et les points qu'il rapporte à chacun.</p></section>`;
   const disp = {};
   L.members.forEach(p => (STATE.picks[p][c] || []).forEach(raw => { const k = cn(raw); if (k && !disp[k]) disp[k] = raw; }));
   STATE.actual[c].forEach(raw => { const k = cn(raw); if (k && disp[k]) disp[k] = raw; });
   const keys = Object.keys(disp).sort((a, b) => disp[a].localeCompare(disp[b], 'fr'));
   const key = ((ui.ana || {})[c] in disp) ? ui.ana[c] : '';
-  let h = `<section class="card stack" id="ana"><h3>Analyse par athlète</h3><p class="sub" style="margin:0">Choisis un athlète cité dans ta ligue : sa cote, qui l'a placé où, et ce qu'il rapporte à chacun.</p>${toggle}`;
+  let h = `<section class="card stack" id="ana"><h3>Zoom athlète</h3>${toggle}`;
   if (!keys.length) return h + '<p class="note" style="margin:0">Aucun athlète dans cette ligue pour ce classement.</p></section>';
   const emo = n => (SPORTS[sportOf(n)] || SPORTS.other)[0], labels = {}; keys.forEach(k => { labels[k] = emo(disp[k]) + ' ' + disp[k]; });
   ui.anaMap = Object.assign({}, ui.anaMap, { [c]: { keys, disp, labels } });
@@ -657,7 +769,7 @@ function anaCard(L, d) {
     if (hit && !any) any = hit;
     (idx >= 0 ? byPos[idx] : out).push({ id: p, hit, miss });
   });
-  const chip = (e, tail) => `<span class="chip"><button class="name" data-user="${esc(e.id)}">${esc(uname(e.id))}</button>${tail || ''}</span>`;
+  const chip = (e, tail) => `<span class="chip"><button class="name" data-user="${esc(e.id)}">${esc(ename(e.id))}</button>${tail || ''}</span>`;
   const rows = byPos.map((list, i) => {
     const on = !!any && any.rank === i + 1, hit = list.find(e => e.hit), sub = hit ? `${hit.hit.d === 0 ? 'Pile à la bonne place' : 'À ' + hit.hit.d + ' rang' + (hit.hit.d > 1 ? 's' : '') + ' d\'écart'} · ${hit.hit.base} × cote ${f1(hit.hit.cote)}${hit.hit.champ ? ' · Champion inclus' : ''}` : '';
     return `<div class="res${on ? ' on' : ''}"><div class="r">${i + 1}</div><div><div class="n chips">${list.length ? list.map(e => chip(e, e.hit ? ` <b class="num pos">+${f1(e.hit.pts + (e.hit.champ || 0))}</b>` : '')).join('') : '<span class="zero">—</span>'}</div>${sub ? `<div class="w">${sub}</div>` : ''}</div><div class="p num">${on ? '◀' : ''}</div></div>`;
@@ -665,7 +777,7 @@ function anaCard(L, d) {
   const outRow = `<div class="res"><div class="r">✕</div><div><div class="n chips">${out.length ? out.map(e => chip(e, any ? (e.miss ? (e.miss.pays ? ` <b class="num neg">−${f1(malus(d.N))}</b>` : ' <span class="zero">malus déjà compté</span>') : ' <span class="zero">0</span>') : '')).join('') : '<span class="zero">Personne</span>'}</div><div class="w">Pas dans leur Top 10${out.length && any && out.some(e => e.miss) ? ' · Looser' : ''}</div></div><div class="p"></div></div>`;
   h += `<div class="ana-h">${sp(disp[key])}${esc(disp[key])}</div>
   <div class="tiles"><div class="tile hl"><span>Cote</span><b class="num">×${f1(ct)}</b></div><div class="tile"><span>Choisi par</span><b class="num">${k}<small style="font-size:.9rem;font-weight:400"> / ${d.N}</small></b></div><div class="tile"><span>Eurosport</span><b class="num" style="font-size:${!any && done ? '1.2' : '1.5'}rem">${any ? rl(any.slot || any.rank) : done ? 'Hors Top 10' : 'à venir'}</b></div></div>
-  <div>${rows}${outRow}</div><p class="note" style="margin:0">Points = placement × cote${any ? '' : done ? '. Cet athlète n\'est pas dans le Top 10 Eurosport : il ne rapporte aucun point' : ' : ils s\'afficheront dès que l\'athlète sera dévoilé'}. La cote dépend uniquement des pronos de cette ligue.</p></section>`;
+  <div>${rows}${outRow}</div></section>`;
   return h;
 }
 /* compteur du Pifomètre, façon cadran de sport : grand demi-cercle (acquis plein + à gagner clair + perdu rouge, sur SNIPER points) et deux petits cadrans, couverture et précision, sur 100 %.
@@ -696,18 +808,21 @@ function gauge(j) {
   return `<div class="gauge" role="img" aria-label="Pifomètre : ${f1(j.acq)} points acquis, ${f1(j.pot)} à gagner, ${f1(j.lost)} perdus, sur ${SNIPER}. Couverture ${Math.round(j.couv.now)} %, précision ${Math.round(j.prec.now)} %."><svg viewBox="0 0 248 156" aria-hidden="true">${plate}<path class="trk" d="M${C - R} ${Y} A${R} ${R} 0 0 1 ${C + R} ${Y}"/>${sub(C - OFF, Y - OFF, j.couv, 'Couverture')}${sub(C + OFF, Y - OFF, j.prec, 'Précision')}${arc(0, fa, GOLD)}${arc(fa, fp, POT)}${arc(fp, 1, LOST)}${ticks}${ticks2}${needle(fp, 'cap', R - 1, C, Y, 3)}${needle(fa, 'now', R - 1, C, Y, 3)}<circle class="hub" cx="${C}" cy="${Y}" r="7"/><circle class="hub2" cx="${C}" cy="${Y}" r="2.8"/></svg>
   <div class="gvals">${val(0, 'acq', j.acq, 'Acquis')}${val(1, 'pot', j.pot, 'À gagner')}${val(2, 'lost', j.lost, 'Perdu')}</div></div>`;
 }
-function sniperCard(j, own = true) {
+function sniperCard(j, own = true, bare = false) {
   const pc = x => Math.min(100, x / SNIPER * 100).toFixed(1), s = j.stats, ton = own ? 'ton' : 'son';
   const pct = x => Math.round(x) + ' %';
   const row = (l, o) => `<tr><th>${l}</th><td>${pct(o.now)}</td><td>${pct(o.max)}</td></tr>`;
   const gp = x => x == null ? '—' : f1(x) + (x >= 2 ? ' rangs' : ' rang');
   const rowGap = (l, o) => `<tr><th>${l}</th><td>${gp(o.now)}</td><td>${gp(o.max)}</td></tr>`;
-  const met = (v, l) => `<div class="tile"><b class="num">${v}<small> / ${s.revealed}</small></b><span>${l}</span></div>`;
-  return `<section class="card"><h3>Pifomètre : ${own ? 'ton' : 'son'} flair dans un compteur</h3>
+  const far = s.found - s.exact - s.near, miss = s.revealed - s.found, tot = Math.max(1, s.revealed);
+  const seg = [[s.exact, 'Bien placés', '#E2B94E'], [s.near, 'À 1-2 rangs', '#8C763E'], [far, 'À +2 rangs', '#5E6F9E'], [miss, 'Manqués', '#B5424B']];
+  const dt = `<div class="dth"><h4 class="sn-h">Détail</h4><span>${s.found} trouvé${s.found > 1 ? 's' : ''} sur ${s.revealed} dévoilé${s.revealed > 1 ? 's' : ''}</span></div>
+  <div class="dtbar" role="img" aria-label="${seg.map(x => x[0] + ' ' + x[1].toLowerCase()).join(', ')}">${seg.filter(x => x[0] > 0).map(x => `<i style="flex:${x[0]};background:${x[2]}"></i>`).join('')}</div>
+  <div class="dtl">${seg.map(x => `<div><b class="num" style="color:${x[2]}">${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
+  const head = bare ? '' : `<h3>Pifomètre : ${own ? 'ton' : 'son'} flair dans un compteur</h3>`;
+  return `${bare ? '' : '<section class="card">'}${head}
   ${gauge(j)}
-  <h4 class="sn-h">Détail</h4>
-  <div class="tiles four">${met(s.found, 'trouvés')}${met(s.exact, 'à la bonne place')}${met(s.near, 'à 1 rang')}${met(s.found - s.exact - s.near, 'plus loin')}</div>
-  <p class="note">Base : ${s.revealed} athlètes dévoilés (Monde et France).</p></section>`;
+  ${dt}${bare ? '' : '</section>'}`;
 }
 
 
@@ -716,14 +831,21 @@ const PAL = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '
 const colorOf = id => PAL[Math.max(0, STATE.users.findIndex(u => u.id === id)) % PAL.length];
 let CH = null;
 /* --- équipes d'une ligue : championnat par équipe (moyenne des points de ses joueurs) --- */
+const tl = (L, n) => n + ((L.emo || {})[n] ? ' ' + L.emo[n] : '');   // nom d'équipe puis son emblème
 const teamsOf = L => { const m = {}; L.members.forEach(id => { const t = (L.teams || {})[id]; if (t) (m[t] = m[t] || []).push(id); }); return Object.keys(m).sort((a, b) => a.localeCompare(b, 'fr')).map(name => ({ name, ids: m[name] })); };
 const hasTeams = L => teamsOf(L).length >= 2;
 function teamCards(L, m) {
-  const T = teamsOf(L), cur = compute(STATE, STATE.n, L).res;
-  const rows = T.map((t, i) => { const mem = t.ids.map(id => ({ id, v: mval(cur[id], m) })).sort((a, b) => b.v - a.v), sum = mem.reduce((z, x) => z + x.v, 0); return { name: t.name, color: PAL[i % PAL.length], mem, avg: sum / mem.length }; }).sort((a, b) => b.avg - a.avg);
-  const solo = L.members.filter(id => !(L.teams || {})[id]).length;
-  return rows.map((t, i) => `<section class="card tcard${i === 0 && t.avg > 0 ? ' lead' : ''}"><div class="rk">${i + 1}</div><div class="tn"><i style="border-color:${t.color}"></i>${esc(t.name)}</div><div class="tot num"><b>${f1(t.avg)}</b><small>pts par joueur · ${t.mem.length} joueur${t.mem.length > 1 ? 's' : ''}</small></div>
-    <div class="mem">${t.mem.map(x => `<button class="name" data-user="${esc(x.id)}">${esc(uname(x.id))}</button> ${f1(x.v)}`).join(' · ')}</div></section>`).join('') + (solo ? `<p class="note">${solo} joueur${solo > 1 ? 's' : ''} sans équipe, non compté${solo > 1 ? 's' : ''} ici.</p>` : '');
+  const T = teamsOf(L), cur = compute(STATE, STATE.n, L).res, nd = nDays(), avg = (ids, f) => ids.reduce((z, id) => z + f(cur[id]), 0) / ids.length;
+  const rows = T.map((t, i) => ({ name: t.name, color: PAL[i % PAL.length], mem: t.ids.map(id => ({ id, v: mval(cur[id], m) })).sort((a, b) => b.v - a.v),
+    a: avg(t.ids, r => mval(r, m)), mx: avg(t.ids, r => r.max[m]), monde: avg(t.ids, r => r.monde), france: avg(t.ids, r => r.france), sniper: avg(t.ids, r => r.sniper.acq), champion: avg(t.ids, r => r.champion), looser: avg(t.ids, r => r.looser) })).sort((a, b) => b.a - a.a);
+  const sel = k => m === k ? ' class="sel"' : '';
+  return '<ol class="board">' + rows.map((t, i) => {
+    const showMx = nd > 0 && t.mx - t.a > 0.05, bk = showMx ? 1 + rows.filter(q => q !== t && q.a > t.mx + 1e-9).length : 1;
+    return `<li class="row${i === 0 && t.a > 0 ? ' lead' : ''}"><div class="rk">${i + 1}</div><div class="wh"><div class="who"><i style="display:inline-block;width:14px;border-top:3px solid ${t.color};border-radius:2px;flex:none"></i><span class="name">${esc(tl(L, t.name))}</span></div>${bk > 1 ? `<span class="mx st">rang max : ${bk}e</span>` : ''}</div>
+      <div class="tot num"><b>${f1(t.a)}</b><small>pts</small>${showMx ? `<span class="mx">max ${f1(t.mx)}</span>` : ''}</div><dl class="parts num">
+      <div${sel('monde')}><dt>Monde</dt><dd>${cell(t.monde)}</dd></div><div${sel('france')}><dt>France</dt><dd>${cell(t.france)}</dd></div><div${sel('sniper')}><dt>Pifomètre</dt><dd>${cell(t.sniper)}</dd></div><div><dt>Champion</dt><dd>${cell(t.champion, true)}</dd></div><div><dt>Looser</dt><dd>${cell(t.looser)}</dd></div></dl>
+      <div class="tmem">${t.mem.map(x => `<button class="name" data-user="${esc(x.id)}">${esc(ename(x.id))}</button> <b class="num">${f1(x.v)}</b>`).join(' · ')}</div></li>`;
+  }).join('') + '</ol>';
 }
 /* Découpe les athlètes dévoilés en « unités » : une place seule = 1 étape ; un ex aequo = 2 étapes (une par athlète).
    Un ex aequo à la place t occupe les places t et t+1 (le second athlète est stocké en case 10+t) ; à la 10e place il ne couvre rien (étape en plus). */
@@ -776,11 +898,11 @@ function chartCard(L, m, teamMode) {
     });
   };
   const ps = L.members, TL = teamsOf(L);
-  const series = teamMode ? TL.map((t, i) => ({ id: t.name, name: t.name, color: PAL[i % PAL.length], v: [], va: [], vp: [], vb: [], ids: t.ids })) : ps.map(id => ({ id, name: uname(id), color: colorOf(id), v: [], va: [], vp: [], vb: [] }));
+  const series = teamMode ? TL.map((t, i) => ({ id: t.name, name: tl(L, t.name), color: PAL[i % PAL.length], v: [], va: [], vp: [], vb: [], ids: t.ids })) : ps.map(id => ({ id, name: ename(id), color: colorOf(id), v: [], va: [], vp: [], vb: [] }));
   Object.keys(ui.hl).forEach(id => { if (!series.some(s => s.id === id)) delete ui.hl[id]; });
   const hasHl = series.some(s => ui.hl[s.id]), isSel = s => !hasHl || !!ui.hl[s.id];
-  const selIds = series.filter(s => ui.hl[s.id]).map(s => s.id), ord = teamMode ? [] : ranking(STATE, STATE.n, L, m).order, top3 = ord.slice(0, 3), flop3 = ord.slice(-3), G = teamMode ? [] : loadGroups();
-  const preset = [['all', 'Tous les joueurs'], ['me', 'Moi'], ['top3', 'Top 3'], ['flop3', 'Flop 3']].concat(TL.map(t => ['t:' + t.name, t.name]));
+  const selIds = series.filter(s => ui.hl[s.id]).map(s => s.id), ord = teamMode ? [] : ranking(STATE, STATE.n, L, m).order, zk = ord.length >= 8 ? 3 : ord.length >= 5 ? 2 : 1, top3 = ord.slice(0, zk), flop3 = ord.length > 1 ? ord.slice(-zk) : [], G = teamMode ? [] : loadGroups();
+  const preset = [['all', 'Tous les joueurs'], ['me', 'Moi'], ['top3', 'Podium'], ['flop3', 'Zone rouge']].concat(TL.map(t => ['t:' + t.name, tl(L, t.name)]));
   const tsets = { me: [STATE.me], top3, flop3 }; TL.forEach(t => { tsets['t:' + t.name] = t.ids; });
   /* nettoyage : un groupe perso identique à « Moi » ou à une équipe de la ligue fait doublon avec les présélections ; on le retire de la mémoire de l'appareil */
   const dupG = g => { const ids = g.ids.filter(id => L.members.includes(id)); return !ids.length || [STATE.me].concat([]).some(x => sameSet(ids, [x])) || TL.some(t => sameSet(ids, t.ids)); };
@@ -823,12 +945,11 @@ function chartCard(L, m, teamMode) {
   }
   const aria = `Progression du score « ${label} » par athlète révélé. ` + series.map(s => `${s.name} : ${f1(s.v[n])} points après ${n} athlètes`).join(' ; ');
   
-  return `<section class="card"><h3>Progression · ${label}${teamMode ? ' · moyenne par joueur' : ''}</h3><p class="sub" style="margin:2px 0 8px">Points après chaque athlète dévoilé (France puis Monde, du 10e au 1er). ${m === 'total' ? 'Pour chaque étape, la colonne « Monde » ou « France » (selon l\'athlète dévoilé) donne les points de placement de l\'athlète, « Pifo. » l\'évolution du Pifomètre et « Bonus » ou « Malus » (affichée seulement aux étapes concernées) les bonus champion et malus looser tombés à cette étape.' : m === 'sniper' ? 'La colonne « Pifo. » montre l\'évolution du Pifomètre à chaque étape.' : 'La colonne « ' + label + ' » montre ce que l\'athlète dévoilé a rapporté.'} Touche le graphique, une étoile ou une flèche pour changer d'étape.</p>
+    return `<section class="card"><h3>Progression · ${label}${teamMode ? ' · moyenne par joueur' : ''}</h3><p class="cnote">Touche le graphique, une étoile ou une flèche pour changer d\'étape.${teamMode ? '' : '<br>Pour créer un groupe : touche des joueurs dans le tableau, puis « ＋ Groupe » (au-dessus du graphique) et donne-lui un nom.'}</p>
     ${gbar}
     <div class="chartwrap"><svg id="chart" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${esc(aria)}" tabindex="0">${g}${lines}${dots}${labels}<line id="xh" y1="${mt}" y2="${Ht - mb}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="3 3" style="display:none"/></svg></div>
     <div class="steps" role="group" aria-label="Choisir l'étape : un athlète dévoilé à la fois"><button class="arr" data-step="-1" aria-label="Athlète précédent">◀</button><div class="stepbtns">${[...Array(10)].map((_, i) => { const kk = starK(i + 1); return `<button data-k="${kk}" aria-label="${11 - (i + 1)}e place : ${kk ? 'étape ' + kk : 'pas encore dévoilée'}" aria-pressed="false"${kk ? '' : ' disabled'}><span class="st">★</span><small>${10 - i}</small></button>`; }).join('')}</div><button class="arr" data-step="1" aria-label="Athlète suivant">▶</button></div>
     <div id="tip" class="tip" aria-live="polite"></div>
-    ${teamMode ? '' : '<p class="note" style="margin:8px 0 0">Pour créer un groupe : touche les joueurs à suivre dans le tableau, puis « ＋ Groupe » (au-dessus du graphique) et donne-lui un nom. Il sera ensuite dans le menu.</p>'}
     <table class="pt"><thead><tr><th>${teamMode ? 'Touche une équipe pour la suivre' : 'Touche un joueur pour le suivre'}</th><th id="pth">Pts</th>${m === 'total' ? '<th id="pth2">Athlète</th><th>Pifo.</th><th id="pth3">Bonus</th>' : '<th>' + (m === 'sniper' ? 'Pifo.' : label) + '</th>'}</tr></thead><tbody id="ptb"></tbody></table></section>`;
 }
 function bindChart() {
@@ -876,17 +997,31 @@ function vClassement() {
     let mv = '';
     if (nDays() > 0) { const dlt = prev[p] - i; mv = dlt > 0 ? `<span class="mv up">▲ ${dlt}</span>` : dlt < 0 ? `<span class="mv down">▼ ${-dlt}</span>` : ''; }
     const r = R[p], big = mval(r, m), sel = k => m === k ? ' class="sel"' : '';
-    return `<li class="row${i === 0 && big > 0 ? ' lead' : ''}${p === STATE.me ? ' me' : ''}"><div class="rk">${i + 1}</div><div class="who"><button class="name" data-user="${esc(p)}">${esc(uname(p))}</button>${mv}</div>
-      <div class="tot num"><b>${f1(big)}</b><small>pts</small>${m !== 'total' ? `<span class="tt">Total ${f1(r.total)}</span>` : ''}</div><dl class="parts num">
+    const mx = r.max[m], lead = order[0], third = order[2], showMx = nDays() > 0 && mx - big > 0.05;
+    let stt = ''; if (nDays() > 0 && mx - big > 0.05) { const bk = 1 + order.filter(q => q !== p && mval(R[q], m) > mx + 1e-9).length; if (bk > 1) stt = 'rang max : ' + bk + 'e'; }
+    return `<li class="row${i === 0 && big > 0 ? ' lead' : ''}${p === STATE.me ? ' me' : ''}${stt ? ' out' : ''}"><div class="rk">${i + 1}</div><div class="wh"><div class="who"><button class="name" data-user="${esc(p)}">${esc(ename(p))}</button>${mv}</div>${stt ? `<span class="mx st">${stt}</span>` : ''}</div>
+      <div class="tot num"><b>${f1(big)}</b><small>pts</small>${m !== 'total' ? `<span class="tt">Total ${f1(r.total)}</span>` : ''}${showMx ? `<span class="mx">max ${f1(mx)}</span>` : ''}</div><dl class="parts num">
       <div${sel('monde')}><dt>Monde</dt><dd>${cell(r.monde)}</dd></div><div${sel('france')}><dt>France</dt><dd>${cell(r.france)}</dd></div><div${sel('sniper')}><dt>Pifomètre</dt><dd>${cell(r.sniper.acq)}</dd></div><div><dt>Champion</dt><dd>${cell(r.champion, true)}</dd></div><div><dt>Looser</dt><dd>${cell(r.looser)}</dd></div></dl></li>`;
   }).join('');
   const teamMode = ui.board === 'team' && hasTeams(L);
-  const boardSw = hasTeams(L) ? lab('Classement', `<div class="pills" role="group" aria-label="Vue"><button class="pill" data-act="board" data-b="ind" aria-pressed="${!teamMode}">Individuel</button><button class="pill" data-act="board" data-b="team" aria-pressed="${teamMode}">Équipes</button></div>`) : '';
-  const filters = lab('Globe', `<div class="pills" role="group" aria-label="Classer par">${MET.map(([k, l]) => `<button class="pill" data-metric="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>`);
-  if (teamMode) return `<div><h2>Classement</h2><p class="sub">${clsHelp(L)}<br>Ici, le championnat des équipes : moyenne des points des joueurs de chaque équipe.</p></div>${leagueChips()}${boardSw}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}${teamCards(L, m)}${chartCard(L, m, true)}
-  <p class="note">Moyenne par joueur : une équipe moins nombreuse n'est ni avantagée ni pénalisée par sa taille, mais chaque score pèse davantage.</p>`;
-  return `<div><h2>Classement</h2><p class="sub">${clsHelp(L)}<br>Clique sur un joueur pour voir son profil.</p></div>${leagueChips()}${boardSw}${filters}${nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : ''}<ol class="board">${items}</ol>${chartCard(L, m)}
-  <p class="note">Les cotes et le malus du Looser varient selon la taille de la ligue.</p>`;
+  const boardSw = hasTeams(L) ? `<div class="tabs2" role="group" aria-label="Vue"><button data-act="board" data-b="ind" aria-pressed="${!teamMode}">Individuel</button><button data-act="board" data-b="team" aria-pressed="${teamMode}">Équipes</button></div>` : '';
+  const bar = (leagueSel() || boardSw) ? `<div class="cbar">${leagueSel()}${boardSw}</div>` : '';
+  const filters = bar + `<div class="pills one" role="group" aria-label="Classer par">${MET.map(([k, l]) => `<button class="pill" data-metric="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>`;
+  const mlab = MET.find(x => x[0] === m)[1], nt = nDays() === 0 ? `<p class="note">Les points démarrent à la première révélation d'Eurosport (vers le ${dateOf(10)}).</p>` : '';
+  const pb = (id, nm) => `<button class="pbtn" data-png="${id}" data-pname="${nm}">↓ PNG</button>`;
+  const split = h => { const notes = []; const body = h.replace(/<p class="cnote">(.*?)<\/p>/gs, (_, t) => { notes.push(t); return ''; }); return [body, notes]; };
+  const foot = t => t ? `<p class="note" style="margin:10px 0 0">${t}</p>` : '';
+  const [chartH, chartN] = split(chartCard(L, m, teamMode)), [anaH, anaN] = split(anaCard(L, cur));
+  const progF = fold('prog', 'Progression', `${esc(L.name)} · ${mlab}`, `<div id="png-chart">${chartH}</div>${foot(chartN.join('<br>'))}`, pb('png-chart', 'progression'));
+  const anaF = fold('ana', 'Zoom athlète', esc(L.name), `${anaH}${foot(anaN.join('<br>'))}`, locked() ? pb('ana', 'athlete') : '');
+  let rankF;
+  if (teamMode) {
+    const solo = L.members.filter(id => !(L.teams || {})[id]).length;
+    rankF = fold('rank', 'Classement par équipes', `${esc(L.name)} · ${mlab}`, `<div id="png-rank"><div class="pngonly"><h3>Classement par équipes · ${esc(L.name)} · ${mlab} · ${nDays()}/10</h3></div>${teamCards(L, m)}</div>` + foot('Moyenne des points des membres de l\'équipe.' + (solo ? `<br>${solo} joueur${solo > 1 ? 's' : ''} sans équipe, non compté${solo > 1 ? 's' : ''} ici.` : '')), pb('png-rank', 'classement-equipes'));
+  } else {
+    rankF = fold('rank', 'Classement individuel', `${esc(L.name)} · ${mlab}`, `<div id="png-rank"><div class="pngonly"><h3>Classement individuel · ${esc(L.name)} · ${mlab} · ${nDays()}/10</h3></div><ol class="board">${items}</ol></div>`, pb('png-rank', 'classement'));
+  }
+  return `<div><h2>Classement</h2></div>${filters}${nt}${rankF}${progF}${anaF}`;
 }
 
 
@@ -894,7 +1029,14 @@ function vClassement() {
 function vRegles() {
   const ex4 = [1, 2, 3, 4].map(k => `<li><span>${k}/4 joueurs</span><b>×${f1(cote(k, 4))}</b></li>`).join('');
   const P = t => `<p style="margin:0">${t}</p>`;
-  return `<div><h2>Règles</h2><p class="sub">Pronostique le Top 10 Eurosport des athlètes de l'année, tous sports confondus, hommes et femmes réunis. Tu joues deux classements : un <b>Monde</b> et un <b>France</b> (un athlète français peut figurer dans les deux). Ton but : marquer un maximum de points, du moins plus que les autres membres de ta ligue, pour légitimer ton titre d'expert sportif.</p></div>
+  return `<div><h2>Règles</h2></div>
+  <section class="card stack" style="gap:12px"><div class="rule"><div class="k">Principe du jeu</div></div>
+  ${P('Pronostique le Top 10 Eurosport des athlètes de l\'année, tous sports confondus, hommes et femmes réunis.')}
+  ${P('Tu joues deux classements : un <b>Monde</b> et un <b>France</b> (un athlète français peut figurer dans les deux).')}
+  ${P('Ton but : marquer un maximum de points, du moins plus que les autres membres de ta ligue, pour légitimer ton titre d\'expert sportif.')}
+  ${P('Tu peux modifier tes pronos jusqu\'au ' + closesLabel() + ' (heure de Paris).')}
+  ${P('Eurosport dévoile un athlète par jour et par classement, du 10e (vers le ' + dateOf(10) + ') au 1er (le ' + dateOf(1) + ').')}
+  </section>
   <section class="card stack" style="gap:12px"><div class="rule"><div class="k">1. Monde et France</div></div>
   ${P('Chaque athlète de ton Top 10 qui figure aussi dans celui d\'Eurosport te rapporte des points, selon son <b>placement</b> et sa <b>cote</b>.')}
   ${P('<b>Placement</b> : <b>4</b> points s\'il est pile à la bonne place, <b>3</b> à 1 rang d\'écart, <b>2</b> à 2 rangs d\'écart, <b>1</b> ailleurs dans le Top 10. Un athlète absent du classement d\'Eurosport, c\'est zéro.')}
@@ -922,7 +1064,7 @@ function vRegles() {
   ${P('Si ta ligue est organisée en équipes, un <b>classement par équipe</b> s\'ajoute au classement individuel. Le score d\'une équipe, c\'est tout simplement la <b>moyenne des points de ses joueurs</b>, selon le classement affiché (Total, Monde, France ou Pifomètre).')}
   ${P('Une grande équipe n\'a donc aucun avantage sur une petite : seul le niveau moyen compte. Les cotes, elles, restent calculées sur toute la ligue. Les joueurs sans équipe ne comptent pas dans ce classement.')}
   ${P('Chaque joueur choisit ou crée son équipe dans Profil › Mes ligues, jusqu\'à la clôture des pronos. Ensuite les équipes sont scellées : seul le créateur de la ligue peut encore les modifier.')}
-  </section><p class="note">Tu peux modifier tes pronos jusqu'au ${closesLabel()} (heure de Paris). Eurosport dévoile un athlète par jour et par classement, du 10e (vers le ${dateOf(10)}) au 1er (le ${dateOf(1)}).</p>${legalNote()}`;
+  </section>${legalNote()}`;
 }
 
 
@@ -1064,6 +1206,13 @@ function makeSupabaseApi(cfg) {
     renameTeam: (league, oldName, newName) => rpc('rename_team', { p_token: token, p_league: league, p_old: oldName, p_new: newName }),
     leaveLeague: id => rpc('leave_league', { p_token: token, p_league: id }),
     renameLeague: (id, name) => rpc('rename_league', { p_token: token, p_league: id, p_name: name }),
+    addMember: (league, pseudo, team) => rpc('add_member', { p_token: token, p_league: league, p_pseudo: pseudo, p_team: team || null }),
+    myNotifPrefs: () => rpc('my_notif_prefs', { p_token: token }),
+    setNotifPrefs: prefs => rpc('set_notif_prefs', { p_token: token, p_prefs: prefs }),
+    playerEmojis: () => rpc('player_emojis', { p_token: token }),
+    setMyEmoji: emoji => rpc('set_my_emoji', { p_token: token, p_emoji: emoji || null }),
+    teamEmojis: () => rpc('team_emojis', { p_token: token }),
+    setTeamEmoji: (league, team, emoji) => rpc('set_team_emoji', { p_token: token, p_league: league, p_team: team, p_emoji: emoji || null }),
     removeMember: (league, userId) => rpc('remove_member', { p_token: token, p_league: league, p_user: userId }),
     deleteLeague: id => rpc('delete_league', { p_token: token, p_league: id }),
     setReveal: (season, c, rank, name) => rpc('set_reveal', { p_token: token, p_season: season, p_classement: c, p_rank: rank, p_name: name }),
@@ -1092,12 +1241,11 @@ let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if (STATE && ui.view === 'profil') render(); });
 const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-function installCard() {
+function installCard() {   // raccourci sur l'écran d'accueil (vide si l'appli est déjà installée)
   if (isStandalone()) return '';
-  const how = deferredPrompt ? '<button class="btn small" data-act="install">Installer l\'application</button>'
-    : isIOS() ? '<p class="note" style="margin:0">Dans Safari, appuie sur le bouton Partager, puis sur « Sur l\'écran d\'accueil ».</p>'
-    : '<p class="note" style="margin:0">Dans le menu de ton navigateur, choisis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».</p>';
-  return `<section class="card stack"><h3>Raccourci sur ton téléphone</h3><p class="sub" style="margin:0">Ajoute l'application à ton écran d'accueil pour l'ouvrir comme une application.</p>${how}</section>`;
+  return deferredPrompt ? '<button class="btn small" data-act="install">Installer l\'application</button>'
+    : isIOS() ? '<p class="note" style="margin:0">Dans Safari : Partager, puis « Sur l\'écran d\'accueil ».</p>'
+    : '<p class="note" style="margin:0">Dans le menu du navigateur : « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».</p>';
 }
 const legalNote = () => '<p class="note legal">Jeu non officiel, sans lien avec Eurosport. Données conservées : pseudo, code (chiffré) et pronos. Aucun e-mail n\'est demandé. Tu peux supprimer ton compte à tout moment depuis ton profil.</p>';
 const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
@@ -1159,17 +1307,31 @@ async function flushSave(validate) {
 /* Tuiles : chaque athlète est une tuile qu'on déplace (glisser par la poignée, ou boutons ▲ ▼). Emplacements 1 à 10 = Top 10, R1 à R5 = réserve. */
 const tileHtml = (c, label, i) => {
   const t = STATE.slots[c][i], filled = !!t.n.trim(), dup = dupSet(STATE.slots[c].map(x => x.n)).has(i), reserve = i >= 10;
-  return `<div class="pt${filled ? ' filled' : ''}${reserve ? ' reserve' : ''}" id="tile-${c}-${i}">
-    <div class="pt1"><button type="button" class="grip" data-grip="${c}:${i}" aria-label="Déplacer ${label} place ${i + 1}" title="Glisser pour déplacer">⠿</button><span class="num">${reserve ? 'R' + (i - 9) : i + 1}</span><span class="sp" id="sp-${c}-${i}"></span>
-      <input id="in-${c}-${i}" data-c="${c}" data-i="${i}" value="${esc(t.n)}" class="${dup ? 'dup' : ''}" autocomplete="off" aria-label="${label} ${reserve ? 'réserve ' + (i - 9) : 'place ' + (i + 1)}" placeholder="${reserve ? 'Réserve' : 'Athlète'}" maxlength="80">
+  return `<div class="pt${filled ? ' filled' : ''}${reserve ? ' reserve' : ''}${i < 3 ? ' top3' : ''}" id="tile-${c}-${i}">
+    <div class="ptc"><button type="button" class="grip" data-grip="${c}:${i}" aria-label="Déplacer ${label} place ${i + 1}" title="Glisser pour déplacer">⠿</button>
       <span class="mv"><button type="button" data-mv="${c}:${i}:-1" aria-label="Monter"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-mv="${c}:${i}:1" aria-label="Descendre"${i === STATE.slots[c].length - 1 ? ' disabled' : ''}>▼</button></span></div>
-    <div class="pt2"><select id="ps-${c}-${i}" data-psport="${c}:${i}" aria-label="Sport de l'athlète ${label} ${i + 1}"${filled ? '' : ' disabled'}>${sportOpts(sportOf(t.n))}</select>
-      <input id="nt-${c}-${i}" data-note="${c}:${i}" value="${esc(t.t)}" maxlength="200" autocomplete="off" placeholder="Note perso (privée)" aria-label="Note personnelle ${label} ${i + 1}"></div></div>`;
+    <div class="ptm"><div class="pt1"><span class="num">${reserve ? 'R' + (i - 9) : i + 1}</span><span class="sp" id="sp-${c}-${i}"></span>
+      <input id="in-${c}-${i}" data-c="${c}" data-i="${i}" value="${esc(t.n)}" class="${dup ? 'dup' : ''}" autocomplete="off" aria-label="${label} ${reserve ? 'réserve ' + (i - 9) : 'place ' + (i + 1)}" placeholder="${reserve ? 'Réserve' : 'Athlète'}" maxlength="80">
+      <select id="ps-${c}-${i}" data-psport="${c}:${i}" aria-label="Sport de l'athlète ${label} ${i + 1}"${filled ? '' : ' disabled'}>${sportOpts(sportOf(t.n))}</select></div>
+      <textarea id="nt-${c}-${i}" data-note="${c}:${i}" rows="1" maxlength="200" autocomplete="off" placeholder="Note perso (privée)" aria-label="Note personnelle ${label} ${i + 1}">${esc(t.t)}</textarea></div></div>`;
 };
 const tilesHtml = (c, label) => { const n = STATE.slots[c].length, last = STATE.slots[c][n - 1];
   return Array.from({ length: n }, (_, i) => (i === 10 ? '<div class="pt-sep">Réserve : hors Top 10, non comptée</div>' : '') + tileHtml(c, label, i)).join('')
     + (n === SLOT_MIN ? '<div class="pt-sep">Réserve (facultatif) : hors Top 10, non comptée</div>' : '') + `<div class="rowflex" style="margin-top:8px">${n < SLOT_MAX ? `<button type="button" class="btn ghost small" data-act="addres" data-c="${c}">＋ Ajouter une réserve</button>` : '<span class="note">Maximum atteint (50 réservistes).</span>'}${n > SLOT_MIN && !last.n.trim() && !last.t.trim() ? `<button type="button" class="link" data-act="rmres" data-c="${c}">Retirer la dernière (vide)</button>` : ''}</div>`; };
-function repaintTiles(c) { const el = document.getElementById('tiles-' + c); if (!el) return; el.innerHTML = tilesHtml(c, CLS.find(x => x[0] === c)[1]); paintSports(); }
+const growNote = el => { if (CSS && CSS.supports && CSS.supports('field-sizing', 'content')) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; };
+const growNotes = () => document.querySelectorAll('textarea[data-note]').forEach(growNote);
+/* note perso : retour à la ligne autorisé ; « - » en début de ligne devient une puce, et Entrée à la fin d'une puce en crée une nouvelle (Entrée sur une puce vide la retire) */
+document.addEventListener('keydown', e => {
+  const t = e.target; if (!t || !t.dataset || !t.dataset.note || e.key !== 'Enter' || e.shiftKey && false) return;
+  const v = t.value, p = t.selectionStart, ls = v.lastIndexOf('\n', p - 1) + 1, line = v.slice(ls, p);
+  if (!/^• /.test(line)) return;
+  e.preventDefault();
+  const ins = line === '• ' ? '' : '\n• ';
+  if (!ins) t.setRangeText('', ls, p, 'end'); else t.setRangeText(ins, p, t.selectionEnd, 'end');
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+});
+document.addEventListener('input', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.note) return; const p = t.selectionStart, v = t.value.replace(/(^|\n)[-*] /g, '$1• '); if (v !== t.value) { t.value = v; t.setSelectionRange(p, p); } }, true);
+function repaintTiles(c) { const el = document.getElementById('tiles-' + c); if (!el) return; el.innerHTML = tilesHtml(c, CLS.find(x => x[0] === c)[1]); paintSports(); growNotes(); }
 function moveSlot(c, from, to, focusMv) {
   if (to < 0 || to >= STATE.slots[c].length || to === from) return;
   const arr = STATE.slots[c], [x] = arr.splice(from, 1); arr.splice(to, 0, x);
@@ -1177,16 +1339,20 @@ function moveSlot(c, from, to, focusMv) {
   if (focusMv) { const b = document.querySelector(`[data-mv="${c}:${to}:${focusMv}"]`); if (b && !b.disabled) b.focus(); }
 }
 function vPronos() {
-  const me = STATE.me;
+  const me = STATE.me, c = ui.pc || 'monde', label = CLS.find(x => x[0] === c)[1];
+  const tg = `<div class="tabs2" role="group" aria-label="Classement">${CLS.map(([k, l]) => `<button data-act="pc" data-c="${k}" aria-pressed="${c === k}">${l}</button>`).join('')}</div>`;
+  const dl = '<div><button class="btn ghost block" data-act="dl-own">Télécharger mes pronos (CSV)</button></div>';
   if (locked()) {
     const L = leagueFor(me), d = compute(STATE, STATE.n, L);
-    return `<div><h2>Mes pronos</h2><p class="sub">Les pronos sont verrouillés depuis la clôture (${closesLabel()}). Voici tes choix et les points obtenus dans « ${esc(L.name)} ».</p></div>${leagueChips()}${tableFor('monde', 'Monde', me, d)}${tableFor('france', 'France', me, d)}<div><button class="btn ghost block" data-act="dl-own">Télécharger mes pronos (CSV)</button></div>`;
+    return `<div><h2>Mes pronos</h2></div>${leagueChips()}${tg}${pronoList(c, label, me, d)}${dl}`;
   }
-  const col = ([c, label]) => `<section class="card"><h3>${label}</h3><div id="tiles-${c}">${tilesHtml(c, label)}</div></section>`;
   const s = saveText();
-  return `<div><h2>Mes pronos</h2><p class="sub">Compose ton Top 10 Monde et ton Top 10 France.<br>Déplace les tuiles avec la poignée ⠿ ou les boutons ▲ ▼.<br>Les réservistes sont facultatifs et ne comptent pas : ajoute-en autant que tu veux avec « ＋ Ajouter une réserve ». Seuls les Top 10 sont retenus.<br>Tu peux noter ce que l’athlète a fait cette année : cette antisèche reste pour toi.<br>Tes pronos s’enregistrent automatiquement. Clique sur <b>Valider</b> quand tes deux Top 10 sont complets pour mettre les rappels en sourdine.</p></div>
+  return `<div><h2>Mes pronos</h2></div>
     <section class="card cdcard"><h3>Clôture des pronos dans</h3>${cdHtml()}<p style="margin-top:10px">Modifiables jusqu'au ${closesLabel()}</p></section>
-    <button class="btn gold block" data-act="save">Valider mes pronos</button><div class="${s[1]}" id="saveMsg">${esc(s[0])}</div>${col(CLS[0])}${col(CLS[1])}<div><button class="btn ghost block" data-act="dl-own">Télécharger mes pronos (CSV)</button><p class="note" style="margin:6px 0 0">Ta copie personnelle : tes dix athlètes par classement, ta réserve et tes notes. Un fichier à garder au chaud.</p></div>`;
+    <button class="btn gold block" data-act="save">Valider mes pronos</button><div class="${s[1]}" id="saveMsg">${esc(s[0])}</div>
+    ${tg}<section class="card"><h3>${label}</h3><div id="tiles-${c}">${tilesHtml(c, label)}</div></section>
+    ${dl}
+    <p class="note">Déplace les tuiles avec la poignée ⠿ ou les boutons ▲ ▼.<br>Clique sur Valider quand tes deux Top 10 sont complets pour couper les rappels.</p>`;
 }
 
 /* --- notifications push --- */
@@ -1194,6 +1360,7 @@ const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in win
 const b64ToBytes = b => { const p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
 async function pushRefresh() {
   if (!CFG.VAPID_PUBLIC_KEY) { ui.pushState = 'off-config'; return; }
+  if (window.__PUSH_STATE) { ui.pushState = window.__PUSH_STATE; return; }
   if (isIOS() && !isStandalone()) { ui.pushState = 'ios-install'; return; }
   if (!pushSupported()) { ui.pushState = 'unsupported'; return; }
   if (Notification.permission === 'denied') { ui.pushState = 'denied'; return; }
@@ -1201,14 +1368,30 @@ async function pushRefresh() {
     if (sub && !ui.pushSynced && API && Notification.permission === 'granted') { ui.pushSynced = true; const j = sub.toJSON(); if (j.keys) API.pushSubscribe(j.endpoint, j.keys.p256dh, j.keys.auth).catch(() => {}); } }   // l'abonnement est renvoyé au serveur à chaque ouverture : s'il a changé de côté navigateur, il est remis à jour
   catch (_) { ui.pushState = 'unsupported'; }
 }
-function pushCard() {
-  const st = ui.pushState || 'off', info = { 'off-config': '', unsupported: '<p class="note" style="margin:0">Ce navigateur ne gère pas les notifications.</p>',
-    'ios-install': '<p class="note" style="margin:0">Sur iPhone, ajoute d\'abord l\'application à ton écran d\'accueil (carte ci-dessus), puis rouvre-la depuis son icône : le bouton d\'activation apparaîtra ici.</p>',
-    denied: '<p class="note" style="margin:0">Les notifications sont bloquées dans les réglages de ton navigateur ou de ton téléphone. Autorise-les pour ce site, puis reviens ici.</p>',
-    off: '<div><button class="btn small" data-act="pushon">Activer les notifications</button></div>',
-    on: '<p class="note" style="margin:0">Notifications activées sur cet appareil ✓</p><div class="rowflex"><button class="btn ghost small" data-act="pushtest">Envoyer un test</button><button class="btn ghost small" data-act="pushoff">Désactiver</button></div><p class="note" style="margin:0">Tu ne reçois les messages qu\'en ouvrant l\'application ? Sur Android : Réglages du téléphone › Applications › Chrome (ou l\'application installée) › Batterie › « Sans restriction ». Vérifie aussi que les notifications du site ne sont pas en mode silencieux.</p>' }[st];
+const NOTIF_TYPES = [['rappels', 'Rappels avant la clôture'], ['reveal', 'Athlète dévoilé'], ['rank', 'Changement de classement'], ['final', 'Résultat final'], ['saison', 'Nouvelle saison']];
+function notifPrefsHtml() {
+  const np = ui.np || { off: [], quiet: null }, off = np.off || [], q = np.quiet, hrs = sel => [...Array(24).keys()].map(h => `<option value="${h}"${h === sel ? ' selected' : ''}>${h} h</option>`).join('');
+  return `<div class="nprefs">${NOTIF_TYPES.map(([k, n]) => `<label class="swr"><span>${n}</span><input type="checkbox" class="sw" data-np="${k}"${off.includes(k) ? '' : ' checked'}></label>`).join('')}
+    <label class="swr"><span>Pas de notification la nuit</span><input type="checkbox" class="sw" data-npq${q ? ' checked' : ''}></label>
+    ${q ? `<div class="rowflex" style="align-items:center"><span class="note">De</span><select class="field" data-npf style="width:auto">${hrs(q.from)}</select><span class="note">à</span><select class="field" data-npt style="width:auto">${hrs(q.to)}</select></div>` : ''}</div>`;
+}
+async function saveNotifPrefs(el) {
+  const cur = ui.np || { off: [], quiet: null }, next = { off: (cur.off || []).slice(), quiet: cur.quiet ? Object.assign({}, cur.quiet) : null };
+  if (el.dataset.np) { const k = el.dataset.np; next.off = next.off.filter(x => x !== k); if (!el.checked) next.off.push(k); }
+  else if ('npq' in el.dataset) next.quiet = el.checked ? { from: 22, to: 8 } : null;
+  else if (next.quiet) { if ('npf' in el.dataset) next.quiet.from = +el.value; else next.quiet.to = +el.value; }
+  ui.np = next; render();
+  try { await API.setNotifPrefs(next); } catch (e) { toast(errMsg(e)); }
+}
+function pushCard() {   // notifications : état de cet appareil, puis réglages du compte
+  const st = ui.pushState || 'off';
   if (st === 'off-config') return '';
-  return `<section class="card stack"><h3>Notifications</h3><p class="sub" style="margin:0">Des rappels avant la clôture, puis un message à chaque athlète dévoilé et à chaque changement de classement. À activer sur chaque appareil.</p>${info}</section>`;
+  const info = { unsupported: '<p class="note" style="margin:0">Ce navigateur ne gère pas les notifications.</p>',
+    'ios-install': '<p class="note" style="margin:0">Sur iPhone, ajoute d\'abord l\'application à l\'écran d\'accueil, puis rouvre-la depuis son icône.</p>',
+    denied: '<p class="note" style="margin:0">Notifications bloquées dans les réglages du navigateur ou du téléphone.</p>',
+    off: '<div><button class="btn small" data-act="pushon">Activer les notifications</button></div>',
+    on: '<p class="note" style="margin:0">Activées sur cet appareil ✓</p><div class="rowflex"><button class="btn ghost small" data-act="pushtest">Envoyer un test</button><button class="btn ghost small" data-act="pushoff">Désactiver</button></div>' }[st];
+  return `<div class="stack" style="gap:14px">${info}</div>` + (ui.npOK && (st === 'on' || st === 'off') ? notifPrefsHtml() : '');
 }
 async function pushEnable() {
   try {
@@ -1235,7 +1418,15 @@ async function pushTest() {
 
 /* --- profil --- */
 function teamSel(l, uid) {
-  return `<select class="field" style="width:auto;min-width:8em" data-mteam="${esc(uid)}" data-mlg="${esc(l.id)}" aria-label="Équipe de ${esc(uname(uid))}"><option value="">Sans équipe</option>${(l.teamNames || []).map(t => `<option value="${esc(t)}"${(l.teams || {})[uid] === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  return `<select class="field" style="width:auto;min-width:8em" data-mteam="${esc(uid)}" data-mlg="${esc(l.id)}" aria-label="Équipe de ${esc(ename(uid))}"><option value="">Sans équipe</option>${(l.teamNames || []).map(t => `<option value="${esc(t)}"${(l.teams || {})[uid] === t ? ' selected' : ''}>${esc(tl(l, t))}</option>`).join('')}</select>`;
+}
+const EMOJIS = ['⚽', '🏀', '🎾', '🏉', '🏐', '⚾', '🏒', '🏓', '🏸', '⛳', '🎳', '🥊', '🥋', '🏹', '🏎️', '🚴', '🏊', '⛷️', '🏄', '🧗', '🤸', '🏁', '🥇', '🥈', '🥉', '🏆', '🎯', '🎲', '♟️', '🎮', '🃏', '🎰'];
+function emoPick(l, tn) {   // choix de l'emblème d'une équipe (créateur de la ligue ou membre de l'équipe)
+  const cur = (l.emo || {})[tn] || '';
+  return `<div class="emo" role="group" aria-label="Emblème de l'équipe ${esc(tn)}"><div class="note">Emblème</div><div class="emog">${EMOJIS.map(e => `<button data-act="teamemo" data-id="${esc(l.id)}" data-team="${esc(tn)}" data-e="${e}" aria-pressed="${cur === e}">${e}</button>`).join('')}<button class="no" data-act="teamemo" data-id="${esc(l.id)}" data-team="${esc(tn)}" data-e="" aria-pressed="${!cur}">Aucun</button></div></div>`;
+}
+function pemoPick(u) {   // choix de son propre emblème
+  return `<div class="emo own" role="group" aria-label="Mon emblème"><div class="note">Mon emblème</div><div class="emog">${EMOJIS.map(e => `<button data-act="myemo" data-e="${e}" aria-pressed="${u.emo === e}">${e}</button>`).join('')}<button class="no" data-act="myemo" data-e="" aria-pressed="${!u.emo}">Aucun</button></div></div>`;
 }
 function teamManage(l) {
   const T = l.teamNames || [];
@@ -1245,56 +1436,62 @@ function teamManage(l) {
 }
 function teamMine(l) {   // choix de son équipe par le joueur lui-même, jusqu'à la clôture des pronos
   const mine = (l.teams || {})[STATE.me] || '', T = l.teamNames || [];
-  if (locked()) return `<p class="note" style="margin:2px 0 10px">Ton équipe : <b>${mine ? esc(mine) : 'aucune'}</b> · les équipes sont scellées depuis la clôture des pronos.</p>`;
-  return `<div class="stack" style="gap:6px;margin:4px 0 12px"><label class="lab" for="mt-${esc(l.id)}">Ton équipe</label>
-    <div class="rowflex"><select class="field" id="mt-${esc(l.id)}" data-myteam="${esc(l.id)}" style="flex:1;min-width:8em" aria-label="Ton équipe"><option value="">Sans équipe</option>${T.map(t => `<option value="${esc(t)}"${mine === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><button class="link" data-act="myteamopen" data-id="${esc(l.id)}">＋ Nouvelle équipe</button></div>
-    ${ui.newTeam === l.id ? `<div class="rowflex"><input class="field" id="mtn-${esc(l.id)}" maxlength="24" placeholder="Nom de ta nouvelle équipe" style="flex:1" autocomplete="off"><button class="btn small" data-act="myteamnew" data-id="${esc(l.id)}">Créer et rejoindre</button></div>` : ''}
-    <p class="note" style="margin:0">${T.length ? 'Choisis une équipe de la ligue ou crée la tienne.' : 'Pas encore d\'équipe dans cette ligue : crée la tienne !'} Tu peux en changer jusqu\'à la clôture des pronos (${closesLabel()}).</p></div>`;
+  if (locked()) return `<p class="note" style="margin:0">Ton équipe : <b>${mine ? esc(tl(l, mine)) : 'aucune'}</b></p>`;
+  return `<div class="stack" style="gap:6px"><label class="lab" for="mt-${esc(l.id)}">Ton équipe</label>
+    <div class="rowflex"><select class="field" id="mt-${esc(l.id)}" data-myteam="${esc(l.id)}" style="flex:1;min-width:8em" aria-label="Ton équipe"><option value="">Sans équipe</option>${T.map(t => `<option value="${esc(t)}"${mine === t ? ' selected' : ''}>${esc(tl(l, t))}</option>`).join('')}</select><button class="link" data-act="myteamopen" data-id="${esc(l.id)}">＋ Nouvelle équipe</button></div>
+    ${ui.newTeam === l.id ? `<div class="rowflex"><input class="field" id="mtn-${esc(l.id)}" maxlength="24" placeholder="Nom de ta nouvelle équipe" style="flex:1" autocomplete="off"><button class="btn small" data-act="myteamnew" data-id="${esc(l.id)}">Créer et rejoindre</button></div>` : ''}</div>`;
 }
 function leagueRow(l, id, own) {
   const rankTxt = nDays() > 0 ? (() => { const o = ranking(STATE, STATE.n, l); return ` · ${o.order.indexOf(id) + 1}e · ${f1(o.cur.res[id].total)} pts`; })() : '';
-  const canManage = own && (l.owner === STATE.me || isAdmin(STATE.me));
-  let h = `<div class="lg"><div><b>${esc(l.name)}</b> <span class="tag arch">${STATE.season}</span><div class="note">${l.members.length} joueur${l.members.length > 1 ? 's' : ''}${rankTxt}</div></div>${own ? `<button class="btn ghost small" data-open="${esc(l.id)}">Classement</button>` : ''}
-    ${own ? `<div class="rowflex"><span class="code">${esc(l.code)}</span><button class="link" data-act="copy" data-code="${esc(l.code)}">Copier le code</button>${canManage ? `<button class="link" data-act="manage" data-id="${esc(l.id)}">Gérer</button>` : ''}${canManage && !isCurrentSeason() ? `<button class="link" data-act="renew" data-id="${esc(l.id)}">Reconduire en ${Math.max(...STATE.seasons.map(x => x.id))}</button>` : ''}<button class="link" data-act="leave" data-id="${esc(l.id)}">Quitter</button></div>` : ''}</div>`;
-  if (own && id === STATE.me && isCurrentSeason()) h += teamMine(l);
-  if (own && canManage && ui.manage === l.id) {
-    h += `<div class="stack" style="padding:4px 0 12px"><label class="lab" for="rename-name">Nom de la ligue</label><div class="rowflex"><input class="field" id="rename-name" maxlength="40" value="${esc(l.name)}" style="flex:1"><button class="btn small" data-act="rename" data-id="${esc(l.id)}">Renommer</button></div><p class="note" style="margin:0">Le nom doit être libre : deux ligues ne peuvent pas porter le même nom.</p>
-      <label class="lab">Membres</label>${l.members.map(m => `<div class="rowflex" style="justify-content:space-between"><span>${esc(uname(m))}${m === l.owner ? ' <span class="note">(créateur)</span>' : ''}</span>${teamSel(l, m)}${m !== l.owner ? `<button class="link" data-act="rmmember" data-id="${esc(l.id)}" data-uid="${esc(m)}">Retirer</button>` : ''}</div>`).join('')}
-      ${teamManage(l)}
-      ${ui.confirmLeague === l.id ? `<p class="neg" style="margin:6px 0">Supprimer définitivement cette ligue ? Les pronos des joueurs sont conservés.</p><div class="rowflex"><button class="btn small" style="background:var(--red);border-color:var(--red)" data-act="dellg" data-id="${esc(l.id)}">Oui, supprimer</button><button class="btn ghost small" data-act="dellg-cancel">Annuler</button></div>` : `<div><button class="btn ghost small" data-act="dellg-ask" data-id="${esc(l.id)}">Supprimer la ligue</button></div>`}</div>`;
-  }
-  return h;
+  return `<div class="lg"><div><b>${esc(l.name)}</b> <span class="tag arch">${STATE.season}</span><div class="note">${l.members.length} joueur${l.members.length > 1 ? 's' : ''}${rankTxt}</div></div><button class="btn gold small" data-act="fiche" data-id="${esc(l.id)}">Fiche ›</button>
+    ${own ? `<div class="rowflex"><span class="code">${esc(l.code)}</span><button class="link" data-act="copy" data-code="${esc(l.code)}">Copier le code</button></div>` : ''}</div>`;
+}
+function manageBlock(l) {   // gestion de la ligue : nom et suppression ; membres et équipes se modifient directement dans leurs onglets
+  return `<div class="stack" style="gap:8px;margin-top:12px"><label class="lab" for="rename-name">Nom de la ligue</label><div class="rowflex"><input class="field" id="rename-name" maxlength="40" value="${esc(l.name)}" style="flex:1"><button class="btn small" data-act="rename" data-id="${esc(l.id)}">Renommer</button></div>
+    <div><button class="btn ghost small neg" data-act="dellg-ask" data-id="${esc(l.id)}">Supprimer la ligue</button></div></div>`;
 }
 function vProfil() {
   const me = STATE.me, id = ui.profile || me, own = id === me, u = user(id), lk = locked();
   if (!u) { ui.profile = null; return '<p class="note">Profil introuvable.</p>'; }
   const mine = leaguesOf(id);
   let h = !own ? '<div><button class="btn ghost small" data-act="back">← Retour</button></div>' : '';
-  h += `<section class="card"><div class="pro"><div class="avatar">${esc(initials(u.name))}</div><div><h2>${esc(u.name)}</h2><div class="note">${own ? 'Ton profil' : 'Profil du joueur'} · ${mine.length} ligue${mine.length > 1 ? 's' : ''}</div></div></div>
-  <dl class="kv"><dt>Pseudo</dt><dd>${esc(u.name)}</dd><dt>Type de profil</dt><dd>${roleBadge(u)}</dd>${own ? `<dt>Pronos</dt><dd>${STATE.validated[id] ? 'Validés ✓' : lk ? 'Clos' : 'Pas encore validés'}</dd><dt>Code secret</dt><dd>••••••</dd>` : ''}</dl></section>`;
+  const profCard = `<section class="card"><div class="pro"><div class="avatar${u.emo ? ' emoji' : ''}">${u.emo ? esc(u.emo) : esc(initials(u.name))}</div><div><h2>${esc(ename(id))}</h2><div class="note">${own ? 'Ton profil' : 'Profil du joueur'} · ${mine.length} ligue${mine.length > 1 ? 's' : ''}</div></div></div>
+  <dl class="kv"><dt>Pseudo</dt><dd>${esc(u.name)}</dd><dt>Type de profil</dt><dd>${roleBadge(u)}</dd>${own ? `<dt>Pronos</dt><dd>${STATE.validated[id] ? 'Validés ✓' : lk ? 'Clos' : 'Pas encore validés'}</dd><dt>Code secret</dt><dd>••••••</dd>` : ''}</dl>${own ? pemoPick(u) : ''}</section>`;
+  h += profCard;
   const cur = isCurrentSeason();
+  const hBefore = h;
   h += `<section class="card"><h3>${own ? 'Mes ligues' : 'Ses ligues'} · ${STATE.season}</h3>`
     + (own && STATE.seasons.length > 1 ? `<div style="margin:0 0 6px"><label class="lab" for="seasel">Saison affichée</label><select class="field" id="seasel" data-seasel>${STATE.seasons.slice().sort((a, b) => b.id - a.id).map(x => `<option value="${x.id}"${x.id === STATE.season ? ' selected' : ''}>Saison ${x.id}</option>`).join('')}</select>${cur ? '' : '<p class="note" style="margin:6px 0 0">Saison archivée : tu la consultes, sans pouvoir la modifier.</p>'}</div>` : '')
     + (mine.length ? mine.map(l => leagueRow(l, id, own)).join('') : '<p class="note">Aucune ligue pour l\'instant.' + (own && cur && STATE.seasons.length > 1 ? ' Pour reconduire ta ligue de l\'an dernier, choisis l\'ancienne saison dans « Saison affichée », puis touche « Reconduire en ' + STATE.season + ' » (réservé au créateur de la ligue).' : '') + '</p>');
   if (own && !cur) h += '<p class="note" style="margin:12px 0 0">Pour créer ou rejoindre une ligue, repasse sur la saison en cours.</p>';
   if (own && cur) {
-    h += `<div class="rowflex" style="margin-top:12px"><button class="btn small" data-act="joinopen">Rejoindre avec un code</button><button class="btn ghost small" data-act="createopen">Créer une ligue</button></div>`;
+    h += `<div class="rowflex" style="margin-top:12px"><button class="btn gold small" data-act="joinopen">Rejoindre avec un code</button><button class="btn ghost small" data-act="createopen">Créer une ligue</button></div>`;
     if (ui.joinOpen) h += `<div class="stack" style="margin-top:12px"><label class="lab" for="join-code">Code de la ligue</label><input class="field" id="join-code" maxlength="8" autocomplete="off" placeholder="Ex. K7P3QX" style="text-transform:uppercase"><p class="note" style="margin:0">Une fois dans la ligue, tu pourras choisir ou créer ton équipe.</p><button class="btn block" data-act="join">Rejoindre</button><div class="msg ${ui.joinMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.joinMsg.replace(/^!/, ''))}</div></div>`;
     if (ui.createOpen) h += `<div class="stack" style="margin-top:12px"><p class="note" style="margin:0">Cette ligue jouera la saison <b>${STATE.season}</b>.</p><label class="lab" for="new-name">Nom de la ligue</label><input class="field" id="new-name" maxlength="40" autocomplete="off" placeholder="Ex. Les copains de Max"><label class="lab" for="new-teams">Équipes de la ligue (facultatif)</label><input class="field" id="new-teams" maxlength="120" autocomplete="off" placeholder="Ex. Cocard, Herbain, Pousset"><label class="lab" for="new-team">Ton équipe (facultatif)</label><input class="field" id="new-team" maxlength="24" autocomplete="off" placeholder="Ex. Cocard"><p class="note" style="margin:0">Facultatif : chaque joueur pourra choisir ou créer lui-même son équipe après avoir rejoint la ligue, jusqu'à la clôture des pronos. Tu peux déjà en proposer en les séparant par des virgules, et tout modifier dans « Gérer ».</p><button class="btn block" data-act="create">Créer la ligue</button><div class="msg ${ui.createMsg.startsWith('!') ? 'err' : 'ok'}">${esc(ui.createMsg.replace(/^!/, ''))}</div></div>`;
   }
   h += '</section>';
+  const ligCard = h.slice(hBefore.length);
   if (!own) {
     h += '<div><h2>Ses pronos</h2></div>';
     if (!lk) h += `<section class="card"><p class="note" style="margin:0">Les pronos des autres joueurs sont visibles après la clôture (${closesLabel()}).</p></section>`;
     else { const L = mine.find(l => l.id === STATE.lg) || mine[0] || { id: 'solo', name: 'Sans ligue', members: [id] }, d = compute(STATE, STATE.n, L);
-      h += `<p class="sub" style="margin:0">Points calculés dans « ${esc(L.name)} ».</p>` + tableFor('monde', 'Monde', id, d) + tableFor('france', 'France', id, d) + sniperCard(d.res[id].sniper, false); }
+      const pcc = ui.pc || 'monde', tg2 = `<div class="tabs2" role="group" aria-label="Classement">${CLS.map(([k, l]) => `<button data-act="pc" data-c="${k}" aria-pressed="${pcc === k}">${l}</button>`).join('')}</div>`;
+      h += `<p class="sub" style="margin:0">Points calculés dans « ${esc(L.name)} ».</p>` + tg2 + pronoList(pcc, CLS.find(x => x[0] === pcc)[1], id, d) + sniperCard(d.res[id].sniper, false); }
     return h;
   }
+  let gmCard = '';
   if (isAdmin(me)) { const nc = pendingCount();
-    h += `<section class="card stack"><h3>Espace gamemaster</h3><p class="sub" style="margin:0">Tu publies les athlètes d'Eurosport, tu harmonises les noms et tu gères les gamemasters.${nc ? ` <b class="neg">${nc} point${nc > 1 ? 's' : ''} à traiter.</b>` : ''}</p><button class="btn gold" data-go="gm">Ouvrir l'espace gamemaster</button></section>`; }
-  h += installCard() + pushCard();
-  h += `<section class="card stack"><h3>Mon compte</h3>${ui.pseudoOpen ? `<div class="stack"><label class="lab" for="ps-new">Nouveau pseudo</label><input class="field" id="ps-new" maxlength="24" autocomplete="off" autocapitalize="off" value="${esc(u.name)}"><p class="note" style="margin:0">Tes pronos et tes ligues sont conservés. Les autres joueurs verront le nouveau pseudo.</p><div class="rowflex"><button class="btn small" data-act="chpseudo">Enregistrer</button><button class="btn ghost small" data-act="pseudoopen">Annuler</button></div></div>` : '<div><button class="btn ghost small" data-act="pseudoopen">Changer mon pseudo</button></div>'}${ui.codeOpen ? `<div class="stack"><label class="lab" for="cc-old">Code actuel</label><input class="field" id="cc-old" type="password" autocomplete="current-password"><label class="lab" for="cc-new">Nouveau code (6 caractères minimum)</label><input class="field" id="cc-new" type="password" autocomplete="new-password"><label class="lab" for="cc-new2">Confirme le nouveau code</label><input class="field" id="cc-new2" type="password" autocomplete="new-password"><div class="rowflex"><button class="btn small" data-act="chcode">Enregistrer</button><button class="btn ghost small" data-act="codeopen">Annuler</button></div></div>` : '<div><button class="btn ghost small" data-act="codeopen">Changer mon code</button></div>'}${ui.confirmDelete ? '<p class="neg" style="margin:0">Supprimer définitivement ton compte, tes pronos et tes ligues créées sans autre membre ?</p><div class="rowflex"><button class="btn small" style="background:var(--red);border-color:var(--red)" data-act="delacct">Oui, supprimer mon compte</button><button class="btn ghost small" data-act="delacct-cancel">Annuler</button></div>' : '<div class="rowflex"><button class="btn ghost small" data-act="logout">Se déconnecter</button><button class="btn ghost small" data-act="delacct-ask">Supprimer mon compte</button></div>'}</section>${legalNote()}`;
-  return h;
+    gmCard = `<section class="card stack">${nc ? `<p class="sub" style="margin:0"><b class="neg">${nc} point${nc > 1 ? 's' : ''} à traiter</b></p>` : ''}<button class="btn gold" data-go="gm">Ouvrir l'espace gamemaster</button></section>`; }
+  const pseudoForm = ui.pseudoOpen ? `<div class="stack"><label class="lab" for="ps-new">Nouveau pseudo</label><input class="field" id="ps-new" maxlength="24" autocomplete="off" autocapitalize="off" value="${esc(u.name)}"><div class="rowflex"><button class="btn small" data-act="chpseudo">Enregistrer</button><button class="btn ghost small" data-act="pseudoopen">Annuler</button></div></div>` : '';
+  const codeForm = ui.codeOpen ? `<div class="stack"><label class="lab" for="cc-old">Code actuel</label><input class="field" id="cc-old" type="password" autocomplete="current-password"><label class="lab" for="cc-new">Nouveau code (6 caractères minimum)</label><input class="field" id="cc-new" type="password" autocomplete="new-password"><label class="lab" for="cc-new2">Confirme le nouveau code</label><input class="field" id="cc-new2" type="password" autocomplete="new-password"><div class="rowflex"><button class="btn small" data-act="chcode">Enregistrer</button><button class="btn ghost small" data-act="codeopen">Annuler</button></div></div>` : '';
+  const accCard = `<section class="card stack"><div class="acts" style="margin-top:22px"><button class="btn ghost small" data-act="pseudoopen">Changer mon pseudo</button><button class="btn ghost small" data-act="codeopen">Changer mon code</button><button class="btn ghost small" data-act="logout">Se déconnecter</button><button class="btn ghost small neg" data-act="delacct-ask">Supprimer mon compte</button></div>${pseudoForm}${codeForm}</section>`;
+  const delModal = ui.confirmDelete ? `<div class="modal"><div class="mback" data-act="delacct-cancel"></div><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="dl-t"><h3 id="dl-t">Supprimer ton compte ?</h3><p style="margin:0">Ton compte, tes pronos et les ligues que tu as créées sans autre membre seront supprimés définitivement.<br>Cette action est irréversible.</p><div class="rowflex"><button class="btn ghost small" data-act="delacct-cancel">Annuler</button><button class="btn small" style="background:var(--red);border-color:var(--red);color:#fff" data-act="delacct">Supprimer définitivement</button></div></div></div>` : '';
+  const inn = x => x.replace(/^<section[^>]*>/, '').replace(/<\/section>$/, '').replace(/^<h3>.*?<\/h3>/, '');
+  const pc = pushCard(), ic = installCard(), pst = ui.pushState === 'on' ? 'Activées sur cet appareil' : 'À activer sur cet appareil';
+  return fold('profil', 'Mon profil', esc(u.name) + ' · pseudo, code, compte', inn(profCard) + inn(accCard))
+    + fold('ligues', `Mes ligues · ${STATE.season}`, `${mine.length} ligue${mine.length > 1 ? 's' : ''} · créer, rejoindre, fiche de ligue`, inn(ligCard))
+    + (gmCard ? fold('gm', 'Espace gamemaster', 'Réservé aux gamemasters', inn(gmCard)) : '')
+    + (ic || pc ? fold('notifs', 'Raccourci et notifications', [ic ? 'Écran d\'accueil' : '', pc ? pst : ''].filter(Boolean).join(' · '), (pc ? `<div class="gsec"><h4 class="gh">Notifications</h4>${pc}</div>` : '') + (ic ? `<div class="gsec"><h4 class="gh">Raccourci</h4>${ic}</div>` : '')) : '') + legalNote() + delModal;
 }
 
 async function pubPublish(key, name) {
@@ -1302,6 +1499,88 @@ async function pubPublish(key, name) {
   delete ui.draft[key]; ui.pub = null;
   const ok = await act(() => API.setReveal(STATE.season, c, +i + 1, name), name ? 'Publié' : 'Retiré');
   if (ok && name && CFG.VAPID_PUBLIC_KEY && API.notify) { const r = await API.notify({}); setTimeout(() => toast(r && r.ok ? (r.sent ? 'Publié · ' + r.sent + ' notification' + (r.sent > 1 ? 's' : '') + ' envoyée' + (r.sent > 1 ? 's' : '') : 'Publié · aucune notification à envoyer') : 'Publié · notifications en erreur (' + ((r && r.error) || 'serveur injoignable') + ')'), 1200); }
+}
+/* --- fiche ligue : membres, équipes, palmarès --- */
+async function loadPalm(name) {
+  ui.palm = ui.palm || {}; if (ui.palm[name]) return; ui.palm[name] = 'load'; render();
+  const ids = STATE.seasons.map(x => x.id), last = Math.max(...ids), out = [];
+  try {
+    for (const sid of ids.slice().sort((a, b) => b - a)) {
+      const snap = await API.snapshot(sid === last ? null : sid), st = buildState(snap, API.userId(), null);
+      const lg = st.leagues.find(x => x.name === name); if (!lg) continue;
+      const o = ranking(st, st.n, lg), nm = id => (st.users.find(u => u.id === id) || { name: '?' }).name;
+      out.push({ season: sid, done: st.n.monde >= 10 && st.n.france >= 10, all: o.order.map(id => ({ n: nm(id), p: o.cur.res[id].total })), size: lg.members.length });
+    }
+    ui.palm[name] = out;
+  } catch (e) { console.error(e); ui.palm[name] = null; }
+  render();
+}
+function palmHtml(l) {
+  const P = (ui.palm || {})[l.name];
+  if (P === undefined) { loadPalm(l.name); return '<p class="note">Chargement du palmarès…</p>'; }
+  if (P === 'load') return '<p class="note">Chargement du palmarès…</p>';
+  if (!P || !P.length) return '<p class="note">Palmarès indisponible pour le moment.</p>';
+  const rows = P.map(x => { const top = x.all.slice(0, 3);
+    return x.done
+      ? `<div class="pal"><div class="y">${x.season}</div><div class="w">🏆 ${esc(top[0].n)} · ${f1(top[0].p)} pts</div><div class="n2">${top.slice(1).map((t, i) => (i + 2) + 'e ' + esc(t.n) + ' ' + f1(t.p)).join(' · ')}</div></div>`
+      : `<div class="pal"><div class="y">${x.season}</div><div class="w">En cours</div><div class="n2">${top[0] ? 'Leader : ' + esc(top[0].n) + ' · ' + f1(top[0].p) + ' pts' : ''}</div></div>`; }).join('');
+  const S = {};   // statistiques par joueur, sur les saisons terminées
+  P.filter(x => x.done).forEach(x => x.all.forEach((t, i) => { const o = S[t.n] = S[t.n] || { n: t.n, s: 0, ti: 0, po: 0, sp: 0, mx: 0, sum: 0 };
+    o.s++; o.sum += t.p; o.mx = Math.max(o.mx, t.p); if (i === 0) o.ti++; if (i < 3) o.po++; if (x.all.length >= 3 && i === x.all.length - 1) o.sp++; }));
+  const HK = [['ti', 'Titres', o => o.ti], ['po', 'Podiums', o => o.po], ['sp', 'Cuillères', o => o.sp], ['mx', 'Record', o => o.mx], ['av', 'Moyenne', o => o.sum / o.s], ['s', 'Saisons', o => o.s]], hk = ui.hof || 'ti';
+  const key = (HK.find(x => x[0] === hk) || HK[0])[2], tie = { ti: o => o.po, po: o => o.ti }[hk] || (() => 0);
+  const st = Object.values(S).sort((a, b) => key(b) - key(a) || tie(b) - tie(a) || b.sum / b.s - a.sum / a.s || a.n.localeCompare(b.n, 'fr'));
+  const fmt = { ti: o => o.ti, po: o => o.po, sp: o => o.sp, mx: o => f1(o.mx), av: o => f1(o.sum / o.s), s: o => o.s };
+  const hl = HK.find(x => x[0] === hk) || HK[0];
+  const hall = st.length ? `<section class="card"><div class="pnghd"><h3>Tableau d'honneur</h3><button class="pbtn" data-png="png-hof" data-pname="tableau-honneur-${esc(fileSlug(l.name))}">↓ PNG</button></div><div id="png-hof"><div class="pngonly"><h3>Tableau d'honneur · ${esc(l.name)} · classé par ${hl[1].toLowerCase()}</h3></div><div class="nopng" style="margin:4px 0 10px"><label class="lab" for="hofsel">Classer par</label><select class="field" id="hofsel" data-hofsel>${HK.map(([k, n]) => `<option value="${k}"${hk === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div><ol class="board hofl">${st.map((o, i) => `<li class="hrow${i === 0 && key(o) > 0 ? ' lead' : ''}"><div class="rk">${i + 1}</div><div class="hw"><b>${esc(o.n)}</b><div class="hs num">${HK.filter(x => x[0] !== hk).map(([k, n]) => `<span>${n} ${fmt[k](o) || '–'}</span>`).join('')}</div></div><div class="hv num"><b>${fmt[hl[0]](o) || '–'}</b><small>${hl[1]}</small></div></li>`).join('')}</ol></div></section>` : '';
+  return `<section class="card">${rows}</section>` + hall;
+}
+function modalHtml(title, text, okLabel, okAct, cancelAct, id) {
+  return `<div class="modal"><div class="mback" data-act="${cancelAct}"></div><div class="mbox" role="alertdialog" aria-modal="true"><h3>${title}</h3><p style="margin:0">${text}</p><div class="rowflex"><button class="btn ghost small" data-act="${cancelAct}">Annuler</button><button class="btn small" style="background:var(--red);border-color:var(--red);color:#fff" data-act="${okAct}" data-id="${esc(id)}">${okLabel}</button></div></div></div>`;
+}
+function vLigue() {
+  const l = STATE.leagues.find(x => x.id === ui.fiche);
+  if (!l) { ui.view = 'profil'; return vProfil(); }
+  const me = STATE.me, canManage = l.owner === me || isAdmin(me), mg = canManage && ui.manage === l.id, t = ui.ftab || 'membres', cur = isCurrentSeason(), isMember = l.members.includes(me);
+  const tabs = `<div class="tabs2" role="group" aria-label="Rubriques">${[['membres', 'Membres'], ['equipes', 'Équipes'], ['palmares', 'Palmarès']].map(([k, n]) => `<button data-act="ftab" data-t="${k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div>`;
+  const byName = (a, b) => uname(a).localeCompare(uname(b), 'fr'), T = l.teamNames || [];
+  let body = '';
+  if (t === 'membres') {
+    const ord = l.members.slice().sort((a, b) => (a === l.owner ? -1 : b === l.owner ? 1 : byName(a, b)));
+    body = `<section class="card"><h3>${l.members.length} joueur${l.members.length > 1 ? 's' : ''}</h3>${ord.map(p => `<div class="lg mrow"><div><button class="name" data-user="${esc(p)}">${esc(ename(p))}</button>${p === l.owner ? ' <span class="tag arch">créateur</span>' : ''}</div>${mg ? `<div class="rowflex">${T.length ? teamSel(l, p) : ''}${p !== l.owner ? `<button class="link neg" data-act="rmmember" data-id="${esc(l.id)}" data-uid="${esc(p)}">Retirer</button>` : ''}</div>` : `<div class="note">${(l.teams || {})[p] ? esc(tl(l, l.teams[p])) : ''}</div>`}</div>`).join('')}</section>`;
+    if (mg) body += `<section class="card"><h3>Ajouter un joueur</h3><div class="rowflex" style="flex-wrap:wrap"><input class="field" id="madd-${esc(l.id)}" maxlength="24" placeholder="Pseudo du joueur" style="flex:1 1 100%" autocomplete="off" autocapitalize="off">${T.length ? `<select class="field" id="maddt-${esc(l.id)}" style="width:auto"><option value="">Sans équipe</option>${T.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}<button class="btn small" data-act="addmember" data-id="${esc(l.id)}">Ajouter</button></div></section>`;
+  } else if (t === 'equipes') {
+    const members = tn => l.members.filter(p => (l.teams || {})[p] === tn).sort(byName), none = l.members.filter(p => !(l.teams || {})[p]).sort(byName);
+    const plist = arr => arr.length ? arr.map(p => `<div><button class="name" data-user="${esc(p)}">${esc(ename(p))}</button></div>`).join('') : '<div class="note">Aucun joueur</div>';
+    const blocks = T.map((tn, i) => ({ tn, i })).sort((a, b) => a.tn.localeCompare(b.tn, 'fr')).map(({ tn, i }) => { const m = members(tn);
+      return fold('tm:' + l.id + ':' + tn, esc(tl(l, tn)), `${m.length} joueur${m.length > 1 ? 's' : ''}`, plist(m) + (mg || m.includes(me) ? emoPick(l, tn) : '') + (mg ? `<div class="rowflex" style="margin-top:10px"><input class="field" id="tr-${i}" value="${esc(tn)}" maxlength="24" style="flex:1" aria-label="Nom de l'équipe ${esc(tn)}"><button class="btn ghost small" data-act="teamren" data-id="${esc(l.id)}" data-old="${esc(tn)}" data-i="${i}">Renommer</button><button class="link neg" data-act="teamdel" data-id="${esc(l.id)}" data-old="${esc(tn)}">Supprimer</button></div>` : '')); }).join('');
+    const noneB = T.length && none.length ? fold('tm:' + l.id + ':-', 'Sans équipe', `${none.length} joueur${none.length > 1 ? 's' : ''}`, plist(none)) : '';
+    body = (blocks + noneB || '<section class="card"><p class="note" style="margin:0">Aucune équipe dans cette ligue.</p></section>')
+      + (mg ? `<section class="card"><div class="rowflex"><input class="field" id="tadd-${esc(l.id)}" maxlength="24" placeholder="Nouvelle équipe" style="flex:1" autocomplete="off"><button class="btn small" data-act="teamadd" data-id="${esc(l.id)}">Ajouter</button></div></section>` : '')
+      + (cur && isMember && !mg ? `<section class="card">${teamMine(l)}</section>` : '');
+  } else body = palmHtml(l);
+  const acts = `<div class="acts" style="margin-top:12px">${canManage ? `<button class="btn ghost small" data-act="manage" data-id="${esc(l.id)}">${mg ? 'Terminer la gestion' : 'Gérer la ligue'}</button>` : ''}${canManage && !cur ? `<button class="btn ghost small" data-act="renew" data-id="${esc(l.id)}">Reconduire en ${Math.max(...STATE.seasons.map(x => x.id))}</button>` : ''}${isMember ? `<button class="btn ghost small neg" data-act="leave-ask" data-id="${esc(l.id)}">Quitter la ligue</button>` : ''}</div>`;
+  const modal = ui.confirmLeave === l.id ? modalHtml('Quitter la ligue ?', `Tu ne feras plus partie de « ${esc(l.name)} ».<br>Tes pronos sont conservés.`, 'Quitter', 'leave', 'leave-cancel', l.id)
+    : ui.confirmLeague === l.id ? modalHtml('Supprimer la ligue ?', `La ligue « ${esc(l.name)} » sera supprimée définitivement.<br>Les pronos des joueurs sont conservés.`, 'Supprimer définitivement', 'dellg', 'dellg-cancel', l.id) : '';
+  return `<div><button class="btn ghost small" data-act="fback">← Profil</button></div><section class="card fiche"><h2>${esc(l.name)}</h2><div class="note">Saison ${STATE.season}</div><div class="rowflex" style="margin-top:8px"><span class="code">${esc(l.code)}</span><button class="link" data-act="copy" data-code="${esc(l.code)}">Copier le code</button></div>${acts}${mg ? manageBlock(l) : ''}</section>${tabs}${body}${modal}`;
+}
+/* --- export d'un bloc en image PNG (partage WhatsApp) --- */
+async function exportPng(id, name) {
+  const el = document.getElementById(id); if (!el) return;
+  const dt = el.closest('details'), wasClosed = !!dt && !dt.open; if (wasClosed) { dt.open = true; await new Promise(ok => requestAnimationFrame(ok)); }
+  try {
+    const r = el.getBoundingClientRect(), pad = 14, w = Math.ceil(r.width) + pad * 2, h = Math.ceil(r.height) + pad * 2;
+    const clone = el.cloneNode(true);
+    const inl = (a, b) => { const cs = getComputedStyle(a); let t = ''; for (const p of cs) t += p + ':' + cs.getPropertyValue(p) + ';'; b.setAttribute('style', t); for (let i = 0; i < a.children.length; i++) inl(a.children[i], b.children[i]); };
+    inl(el, clone); clone.querySelectorAll('[data-png],.nopng').forEach(x => x.remove()); clone.querySelectorAll('h3,.pngonly').forEach(x => x.style.display = 'block'); if (wasClosed) dt.open = false;
+    const foot = '<div style="font:600 11px sans-serif;color:#9AA8CE;margin-top:10px;text-align:right">Classement Eurosport ' + STATE.season + '</div>';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h + 22}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="box-sizing:border-box;width:${w}px;padding:${pad}px;background:#0A1226;color:#F2F5FC;font-family:Barlow,Arial,sans-serif">${new XMLSerializer().serializeToString(clone)}${foot}</div></foreignObject></svg>`;
+    const img = new Image(); await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const sc = 2, cv = document.createElement('canvas'); cv.width = w * sc; cv.height = (h + 22) * sc; const g = cv.getContext('2d'); g.scale(sc, sc); g.drawImage(img, 0, 0);
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), file = new File([blob], name + '.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Classement Eurosport' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name + '.png'; document.body.appendChild(a); a.click(); a.remove(); toast('Image enregistrée');
+  } catch (e) { console.error(e); toast('Export impossible sur cet appareil'); }
 }
 /* --- gamemaster --- */
 function applyNames(variants, spelling, extraNorms) {
@@ -1329,20 +1608,26 @@ function vGm() {
   const people = STATE.users.slice().sort((a, b) => (isAdmin(b.id) - isAdmin(a.id)) || a.name.localeCompare(b.name, 'fr')).map(u => `<div class="who2"><div class="rowflex" style="justify-content:space-between"><span><b>${esc(u.name)}</b> ${roleBadge(u)}${u.id === STATE.me ? ' <span class="note">(toi)</span>' : ''}</span>
       ${u.id === STATE.me ? '' : `<span class="rowflex"><button class="link" data-act="role" data-uid="${esc(u.id)}" data-role="${u.role === 'admin' ? 'member' : 'gamemaster'}">${u.role === 'admin' ? 'Retirer le rôle' : 'Nommer gamemaster'}</button><button class="link" data-act="resetopen" data-uid="${esc(u.id)}">Nouveau code</button></span>`}</div>
       ${ui.resetFor === u.id ? `<div class="rowflex" style="margin-top:6px"><input class="field" id="reset-code" placeholder="Nouveau code (6 caractères min.)" style="flex:1" autocomplete="off"><button class="btn small" data-act="reset" data-uid="${esc(u.id)}">Enregistrer</button></div><p class="note" style="margin:4px 0 0">Transmets ce code au joueur. Il pourra ensuite le modifier depuis son profil.</p>` : ''}</div>`).join('');
-  return `<div><button class="btn ghost small" data-go="profil">← Profil</button></div><div><h2>Gamemaster</h2><p class="sub">Après la clôture, tu harmonises l'orthographe des noms. Puis, chaque jour du 10e au 1er, tu saisis le nom publié par Eurosport dans chaque classement : les scores se recalculent pour toutes les ligues.</p></div>
-  <div><h3>Rapprochement des noms${cl.length ? ' (' + cl.length + ')' : ''}</h3></div>${clusters}
-  <div><h3>Conflits avec les athlètes publiés${cf.length ? ' (' + cf.length + ')' : ''}</h3></div>${conf}
-  <div><h3>Athlètes publiés par Eurosport</h3><p class="sub" style="margin:4px 0 0">Saisis le nom, puis clique sur « Valider la publication » : tu dois d'abord valider les rapprochements avec les pronos des joueurs (nom de famille seul, accent, faute). Ordre : le 10e en premier, le 1er le 31 décembre.</p></div>${col(CLS[0])}${col(CLS[1])}
-  <div><h3>Joueurs et rôles</h3><p class="sub" style="margin:4px 0 0">Tu peux nommer ou retirer un gamemaster, et donner un nouveau code à un joueur qui a oublié le sien. Il reste toujours au moins un gamemaster. Les gamemasters sont en haut de la liste.</p></div><section class="card stack">${people}</section>
-  ${seasonCard()}
-  <div><h3>Sauvegarde des pronos</h3><p class="sub" style="margin:4px 0 0">Un fichier avec les pronos de tous les joueurs, les athlètes déjà publiés par Eurosport, les équipes et les points de chaque ligue, à garder de côté en cas de pépin ou à ouvrir dans Excel. Disponible après la clôture, quand les gamemasters peuvent voir les pronos.</p></div>${clo ? '<div><button class="btn gold block" data-act="dl-all">Télécharger les pronos et les résultats (CSV)</button></div>' : `<section class="card"><p class="note" style="margin:0">Disponible après la clôture (${closesLabel()}).</p></section>`}`;
+  const flat = h => h.replace(/<section class="card( conf)?( stack)?">/g, (m, a, b) => `<div class="gsec${a || ''}${b || ''}">`).replace(/<\/section>/g, '</div>');
+  const nTodo = cl.length + cf.length;
+  if (clo && nTodo && (ui.fold || {})['gm-noms'] === undefined) { ui.fold = ui.fold || {}; ui.fold['gm-noms'] = true; }
+  const nomsBody = !clo ? clusters
+    : !nTodo ? '<p class="note" style="margin:0">Rien à traiter.</p>'
+    : (cl.length ? `<h4 class="gh">Rapprochement des noms (${cl.length})</h4>${clusters}` : '') + (cf.length ? `<h4 class="gh">Conflits avec les athlètes publiés (${cf.length})</h4>${conf}` : '');
+  const nAdm = STATE.users.filter(u => u.role === 'admin').length;
+  return `<div><button class="btn ghost small" data-go="profil">← Profil</button></div><div><h2>Gamemaster</h2></div>
+  ${clo && !nTodo ? `<div class="fold"><div class="fstat"><h3>Noms à harmoniser</h3><div class="fs">Rien à traiter</div></div></div>` : fold('gm-noms', 'Noms à harmoniser', clo ? `<b class="neg">${nTodo} à traiter</b>` : 'Ouvert à la clôture des pronos', flat(nomsBody))}
+  ${fold('gm-pub', 'Athlètes publiés par Eurosport', 'Saisie quotidienne, du 10e au 1er', `${flat(col(CLS[0]) + col(CLS[1]))}`)}
+  ${fold('gm-roles', 'Joueurs et rôles', `${STATE.users.length} joueurs · ${nAdm} gamemaster${nAdm > 1 ? 's' : ''}`, people)}
+  ${isCurrentSeason() && locked() ? fold('gm-saison', 'Saison ' + (Math.max(...STATE.seasons.map(x => x.id)) + 1), 'Ouvrir dès maintenant, sans notification', flat(seasonCard())) : ''}
+  ${fold('gm-save', 'Sauvegarde des pronos', clo ? 'Export CSV' : 'Après la clôture', clo ? '<button class="btn gold block" data-act="dl-all">Télécharger (CSV)</button>' : `<p class="note" style="margin:0">Disponible à la clôture des pronos.</p>`)}`;
 }
 
 /* Ouverture de la saison suivante : clôture le 19 décembre à 23 h 59, marge si Eurosport avance son calendrier */
 function seasonCard() {
   const y = Math.max(...STATE.seasons.map(x => x.id)) + 1;
   if (!isCurrentSeason() || !locked()) return '';
-  return `<section class="card stack"><h3>Saison ${y}</h3><p class="sub" style="margin:0">Quand la saison ${STATE.season} est terminée, ouvre la suivante : les joueurs gardent leur compte, créent ou rejoignent des ligues pour ${y}, et ${STATE.season} reste consultable dans Profil. Clôture des pronos le <b>19 décembre ${y} à 23 h 59</b> (heure de Paris) : une marge si Eurosport avance son calendrier.</p><button class="btn gold" data-act="newseason" data-y="${y}">Ouvrir la saison ${y}</button></section>`;
+  return `<section class="card stack"><p class="note" style="margin:2px 0 18px">Clôture des pronos : <b>19 décembre ${y}, 23 h 59</b> (heure de Paris).<br>Aucune notification à l'ouverture.<br>Les joueurs sont prévenus à la création ou à la reconduction d'une ligue.</p><button class="btn gold" data-act="newseason" data-y="${y}">Ouvrir la saison ${y}</button></section>`;
 }
 
 /* --- assemblage --- */
@@ -1359,34 +1644,38 @@ const PUSH_HIDE = 'classement_push_hide_until';
 const pushBannerHidden = () => { try { return Number(localStorage.getItem(PUSH_HIDE) || 0) > Date.now(); } catch (_) { return false; } };
 const pushBanner = () => (ui.pushState === 'off' && CFG.VAPID_PUBLIC_KEY && isStandalone() && !pushBannerHidden())
   ? `<section class="card stack" style="border-color:var(--gold)"><div><b>🔔 Active les notifications pour ne rien rater</b></div><p class="note" style="margin:0">Rappels avant la clôture, puis un message à chaque athlète dévoilé.</p><div class="rowflex"><button class="btn small" data-act="pushon">Activer</button><button class="link" data-act="pushlater">Plus tard</button></div></section>` : '';
+/* règle « à la ligne » : dans les textes d'information (notes, sous-titres), une phrase par ligne */
+const nlNotes = h => h.replace(/(<p class="(?:note|sub)[^"]*"[^>]*>)([\s\S]*?)(<\/p>)/g, (_, a, b, c) => a + b.replace(/(?<!\b(?:Ex|St|cf|vs|min|env)\.)([.!?]) (?=(?:<[^>]+>)*[A-ZÉÈÀÂÎÔÛ«])/g, '$1<br>') + c);
 function render() {
   const app = document.getElementById('app');
-  if (!STATE) { app.innerHTML = vAccueil(); return; }
+  if (!STATE) { app.innerHTML = nlNotes(vAccueil()); return; }
   if (ui.view === 'gm' && !isAdmin(STATE.me)) ui.view = 'profil';
-  const v = ui.view, body = v === 'pronos' ? vPronos() : v === 'resultats' ? vResultats() : v === 'classement' ? vClassement() : v === 'regles' ? vRegles() : v === 'gm' ? vGm() : vProfil();
+  const v = ui.view, body = v === 'pronos' ? vPronos() : v === 'resultats' ? vResultats() : v === 'classement' ? vClassement() : v === 'regles' ? vRegles() : v === 'gm' ? vGm() : v === 'ligue' ? vLigue() : vProfil();
   const pend = isAdmin(STATE.me) ? pendingCount() : 0;
   const alertHtml = pend && v !== 'gm' ? `<button class="alert" data-go="gm"><span>⚠ ${pend} nom${pend > 1 ? 's' : ''} à rapprocher. Ouvrir l'espace gamemaster.</span></button>` : '';
-  app.innerHTML = `<header class="top"><div class="brand"><div><h1>Classement Eurosport</h1><small>TOP 10 ATHLÈTES MONDE &amp; FRANCE</small><small class="sai${isCurrentSeason() ? '' : ' arch'}">SAISON ${STATE.season} · ${isCurrentSeason() ? 'EN COURS' : 'ARCHIVE'}</small></div>${starsHtml(nDays())}</div>
-</header>
+  app.innerHTML = nlNotes(`<header class="top"><div class="brand"><div><h1>Classement Eurosport</h1><small class="sai${isCurrentSeason() ? '' : ' arch'}">SAISON ${STATE.season} · ${isCurrentSeason() ? 'EN COURS' : 'ARCHIVE'}</small></div>${starsHtml(nDays())}</div></header>
     <main>${alertHtml}${v === 'profil' ? '' : pushBanner()}${body}</main>
-    <nav class="bottom" aria-label="Sections"><div>${TABS.map(t => `<button data-go="${t[0]}"${(v === t[0] || (v === 'gm' && t[0] === 'profil')) ? ' aria-current="page"' : ''}>${ICON[t[0]]}<span>${t[1]}</span>${t[0] === 'profil' && pend ? `<b class="dot">${pend}</b>` : ''}</button>`).join('')}</div></nav>`;
-  paintSports(); bindChart(); fillDatalist();
+    <nav class="bottom" aria-label="Sections"><div>${TABS.map(t => `<button data-go="${t[0]}"${(v === t[0] || ((v === 'gm' || v === 'ligue') && t[0] === 'profil')) ? ' aria-current="page"' : ''}>${ICON[t[0]]}<span>${t[1]}</span>${t[0] === 'profil' && pend ? `<b class="dot">${pend}</b>` : ''}</button>`).join('')}</div></nav>`);
+  paintSports(); bindChart(); fillDatalist(); growNotes();
 }
 
 /* ---------- Événements ---------- */
 function go(v) { if (v === 'gm' && !isAdmin(STATE.me)) v = 'profil'; ui.view = v; if (v !== 'profil') ui.profile = null; render(); window.scrollTo(0, 0); }
 document.addEventListener('change', e => {
+  const npe = e.target.closest && e.target.closest('[data-np],[data-npq],[data-npf],[data-npt]'); if (npe) { saveNotifPrefs(npe); return; }
   const my = e.target.closest && e.target.closest('select[data-myteam]');
   if (my) { act(() => API.setMyTeam(my.dataset.myteam, my.value), my.value ? 'Équipe enregistrée' : 'Tu es sans équipe'); return; }
   const mt = e.target.closest && e.target.closest('select[data-mteam]');
   if (mt) { act(() => API.setMemberTeam(mt.dataset.mlg, mt.dataset.mteam, mt.value), 'Équipe enregistrée'); return; }
+  const lgs = e.target.closest && e.target.closest('select[data-lgsel]');
+  if (lgs) { STATE.lg = lgs.value; ui.hl = {}; render(); return; }
+  const hs = e.target.closest && e.target.closest('select[data-hofsel]'); if (hs) { ui.hof = hs.value; render(); return; }
   const ss = e.target.closest && e.target.closest('select[data-seasel]');
   if (ss) { const id = +ss.value; ui.seasonSel = id === Math.max(...STATE.seasons.map(x => x.id)) ? null : id; ui.hl = {}; ui.step = null; ui.profile = null; refresh().catch(err => toast(errMsg(err))); return; }
   const sel = e.target.closest && e.target.closest('select[data-hlsel]'); if (!sel) return;
   const v = sel.value, Lg = leagueFor(STATE.me); ui.hl = {};
   if (v === 'me') ui.hl[STATE.me] = true;
-  else if (v === 'top3') ranking(STATE, STATE.n, Lg, ui.metric).order.slice(0, 3).forEach(id => { ui.hl[id] = true; });
-  else if (v === 'flop3') ranking(STATE, STATE.n, Lg, ui.metric).order.slice(-3).forEach(id => { ui.hl[id] = true; });
+  else if (v === 'top3' || v === 'flop3') { const o = ranking(STATE, STATE.n, Lg, ui.metric).order, k = o.length >= 8 ? 3 : o.length >= 5 ? 2 : 1; (v === 'top3' ? o.slice(0, k) : o.slice(-k)).forEach(id => { ui.hl[id] = true; }); }
   else if (v.startsWith('t:')) teamsOf(Lg).filter(t => t.name === v.slice(2)).forEach(t => t.ids.forEach(id => { ui.hl[id] = true; }));
   else if (/^g\d+$/.test(v)) { const g = loadGroups()[+v.slice(1)]; if (g) g.ids.filter(id => Lg.members.includes(id)).forEach(id => { ui.hl[id] = true; }); }
   render();
@@ -1409,11 +1698,13 @@ document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.dat
   anaSug(c, sel && M && t.value === M.labels[sel] ? '' : t.value); try { t.select(); } catch (_) { /* ignore */ } });
 document.addEventListener('keydown', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.anain || e.key !== 'Enter') return; e.preventDefault(); const h = anaHits(t.dataset.anain, t.value); if (h.length) anaPick(t.dataset.anain, h[0]); });
 document.addEventListener('click', e => { if (e.target.closest && !e.target.closest('.anabox')) { const b = document.getElementById('ana-sug'); if (b) b.hidden = true; } });
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.fold) { ui.fold = Object.assign({}, ui.fold, { [d.dataset.fold]: d.open }); } }, true);
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-go],[data-user],[data-lg],[data-open],[data-act],[data-metric],[data-ana],[data-anapick]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-user],[data-lg],[data-open],[data-act],[data-metric],[data-ana],[data-anapick],[data-png]'); if (!t) return;
+  if (t.dataset.png) { e.preventDefault(); exportPng(t.dataset.png, t.dataset.pname || 'classement'); return; }
   const D = t.dataset;
   if (D.anapick !== undefined) anaPick(D.anac, D.anapick);
-  else if (D.ana !== undefined && !D.act) { ui.anaC = D.anac; ui.ana = Object.assign({}, ui.ana, { [D.anac]: D.ana }); render(); const el = document.getElementById('ana'); if (el) el.scrollIntoView({ block: 'start' }); }
+  else if (D.ana !== undefined && !D.act) { ui.anaC = D.anac; ui.ana = Object.assign({}, ui.ana, { [D.anac]: D.ana }); ui.view = 'classement'; ui.fold = Object.assign({}, ui.fold, { ana: true }); render(); const el = document.getElementById('ana'); if (el) el.scrollIntoView({ block: 'start' }); }
   else if (D.act === 'newseason') { if (await act(() => API.createSeason(+D.y), 'Saison ' + D.y + ' ouverte')) { ui.seasonSel = null; await refresh(); go('profil'); if (CFG.VAPID_PUBLIC_KEY && API.notify) { const r = await API.notify({}); setTimeout(() => toast(r && r.ok ? 'Notification envoyée aux joueurs (' + (r.sent || 0) + ')' : 'Saison ouverte, mais les notifications n\'ont pas pu partir'), 1200); } } }
   else if (D.act === 'anac') { ui.anaC = D.c; render(); }
   else if (D.act === 'anaclear') { ui.ana = Object.assign({}, ui.ana, { [D.c]: '' }); render(); }
@@ -1425,6 +1716,7 @@ document.addEventListener('click', async e => {
   else if (D.lg) { STATE.lg = D.lg; render(); }
   else if (D.open) { STATE.lg = D.open; go('classement'); }
   else if (D.act === 'hl') { const y = window.scrollY; if (ui.hl[D.id]) delete ui.hl[D.id]; else ui.hl[D.id] = true; render(); window.scrollTo(0, y); }
+  else if (D.act === 'pc') { ui.pc = D.c; render(); }
   else if (D.act === 'board') { ui.board = D.b; ui.hl = {}; render(); }
   else if (D.act === 'renew') {
     try { const l = await API.renewLeague(D.id); ui.seasonSel = null; ui.profile = null; ui.manage = null; STATE.lg = l.id; await refresh(); toast('Ligue reconduite · code ' + l.code + ' · les anciens membres y sont déjà'); }
@@ -1489,6 +1781,10 @@ document.addEventListener('click', async e => {
     try { const l = await API.createLeague(STATE.season, name, val('new-team').trim(), val('new-teams').split(',').map(x => x.trim()).filter(Boolean)); ui.createMsg = 'Ligue créée. Code à partager : ' + l.code; STATE.lg = l.id; await refresh(); } catch (err) { ui.createMsg = '!' + errMsg(err); render(); }
   }
   else if (D.act === 'copy') { try { navigator.clipboard.writeText(D.code).then(() => toast('Code copié : ' + D.code), () => toast('Code : ' + D.code)); } catch (_) { toast('Code : ' + D.code); } }
+  else if (D.act === 'fiche') { ui.fiche = D.id; ui.ftab = 'membres'; ui.manage = null; ui.view = 'ligue'; render(); window.scrollTo(0, 0); }
+  else if (D.act === 'fback') { ui.view = 'profil'; ui.manage = null; render(); window.scrollTo(0, 0); }
+  else if (D.act === 'hof') { ui.hof = D.k; render(); }
+  else if (D.act === 'ftab') { ui.ftab = D.t; render(); }
   else if (D.act === 'manage') { ui.manage = ui.manage === D.id ? null : D.id; ui.confirmLeague = null; render(); }
   else if (D.act === 'dl-own') exportOwn();
   else if (D.act === 'dl-all') exportAll();
@@ -1497,8 +1793,13 @@ document.addEventListener('click', async e => {
   else if (D.act === 'pushlater') { try { localStorage.setItem(PUSH_HIDE, String(Date.now() + 5 * 864e5)); } catch (_) { /* ignore */ } render(); }
   else if (D.act === 'pushtest') await pushTest();
   else if (D.act === 'rename') { const n = val('rename-name').trim(); await act(() => API.renameLeague(D.id, n), 'Ligue renommée'); }
+  else if (D.act === 'myemo') { await act(() => API.setMyEmoji(D.e)); }
+  else if (D.act === 'teamemo') { await act(() => API.setTeamEmoji(D.id, D.team, D.e)); }
+  else if (D.act === 'addmember') { const v = (document.getElementById('madd-' + D.id).value || '').trim(), te = document.getElementById('maddt-' + D.id); if (v.length >= 2) await act(() => API.addMember(D.id, v, te ? te.value : ''), 'Joueur ajouté'); }
   else if (D.act === 'rmmember') { await act(() => API.removeMember(D.id, D.uid), 'Joueur retiré'); }
-  else if (D.act === 'leave') { ui.manage = null; await act(() => API.leaveLeague(D.id), 'Tu as quitté la ligue'); }
+  else if (D.act === 'leave-ask') { ui.confirmLeave = D.id; render(); }
+  else if (D.act === 'leave-cancel') { ui.confirmLeave = null; render(); }
+  else if (D.act === 'leave') { ui.manage = null; ui.confirmLeave = null; await act(() => API.leaveLeague(D.id), 'Tu as quitté la ligue'); }
   else if (D.act === 'dellg-ask') { ui.confirmLeague = D.id; render(); }
   else if (D.act === 'dellg-cancel') { ui.confirmLeague = null; render(); }
   else if (D.act === 'dellg') { ui.manage = null; ui.confirmLeague = null; await act(() => API.deleteLeague(D.id), 'Ligue supprimée'); }
@@ -1561,7 +1862,7 @@ document.addEventListener('input', e => {
     const d = dupSet(STATE.slots[c].map(x => x.n)); STATE.slots[c].forEach((_, k) => { const el = document.getElementById('in-' + c + '-' + k); if (el) el.classList.toggle('dup', d.has(k)); });
     paintSports(); scheduleSave();
   } else if (t.dataset.note && STATE) {
-    const [c, i] = t.dataset.note.split(':'); STATE.slots[c][+i].t = t.value; scheduleSave();
+    const [c, i] = t.dataset.note.split(':'); STATE.slots[c][+i].t = t.value; growNote(t); scheduleSave();
   }
 });
 /* Boutons ▲ ▼ et glisser-déposer par la poignée */
